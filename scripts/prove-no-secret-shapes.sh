@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Proof checklist: no secret-shaped values in committed tree examples.
 #
-# Scans text sources for common secret shapes and for bare Scorpio
+# Scans text sources for common secret shapes and for bare database
 # password literals that should be env references instead.
 # Run from the repository root:
 #   ./scripts/prove-no-secret-shapes.sh
@@ -47,12 +47,12 @@ if [[ -n "$hits" ]]; then
 fi
 ok "no private-key / AKIA shapes"
 
-# 3) Bare compose password literals for Scorpio (must use env reference)
+# 3) Bare compose database password literals (must use env reference)
 hits="$(grep -nE 'POSTGRES_PASSWORD:[[:space:]]*ngb[[:space:]]*$|DBPASS:[[:space:]]*ngb[[:space:]]*$' \
     docker-compose.yaml docker-compose.local-run.yaml 2>/dev/null || true)"
 if [[ -n "$hits" ]]; then
   echo "$hits"
-  fail "bare Scorpio password literal in compose; use SCORPIO_PG_PASSWORD env reference"
+  fail "bare database password literal in compose; use an environment variable reference"
 fi
 ok "compose passwords use env references"
 

@@ -16,11 +16,11 @@ import subprocess
 import tempfile
 from datetime import datetime, timezone
 
-import pnehttp
+import corehttp
 from dataset_json import build_dataset_json
 
-LAKE_URL = os.environ.get("PNE_LAKE_URL", "http://lake:8105")
-STUDY_ID_DEFAULT = os.environ.get("PNE_STUDY_ID", "CARDIO-118")
+LAKE_URL = os.environ.get("ANTARES_CE_LAKE_URL", "http://lake:8105")
+STUDY_ID_DEFAULT = os.environ.get("ANTARES_CE_STUDY_ID", "CARDIO-118")
 
 VS_COLUMNS = [
     ("STUDYID", "Study Identifier", "string"),
@@ -70,7 +70,7 @@ def lake_write(rel_path: str, content, provenance: dict | None = None) -> dict:
     write_body = {"path": rel_path, "content": content}
     if provenance:
         write_body["provenance"] = provenance
-    status, body = pnehttp.request(
+    status, body = corehttp.request(
         "POST",
         f"{LAKE_URL}/objects",
         body=write_body,
@@ -86,15 +86,15 @@ def snapshot_raw(study_id: str, raw_dir: pathlib.Path, timestamp: str) -> dict:
     # (participants that name no study are kept for older seed data).
     study_urn = f"urn:ngsi-ld:Study:{study_id}"
     participants = [
-        p for p in pnehttp.broker_get_entities("Participant")
+        p for p in corehttp.broker_get_entities("Participant")
         if attr_value(p, "forStudy") in (None, study_urn)
     ]
-    visits = pnehttp.broker_get_entities("VisitOccurrence")
+    visits = corehttp.broker_get_entities("VisitOccurrence")
     visit_defs = {
-        v["id"]: v for v in pnehttp.broker_get_entities("VisitDefinition")
+        v["id"]: v for v in corehttp.broker_get_entities("VisitDefinition")
     }
-    observations = pnehttp.broker_get_entities("ClinicalObservation")
-    arms = {a["id"]: a for a in pnehttp.broker_get_entities("Arm")}
+    observations = corehttp.broker_get_entities("ClinicalObservation")
+    arms = {a["id"]: a for a in corehttp.broker_get_entities("Arm")}
     by_id = {p["id"]: p for p in participants}
     visits_by_id = {v["id"]: v for v in visits}
 
@@ -195,7 +195,7 @@ def csv_to_dataset_json(csv_path: pathlib.Path, name: str, label: str, columns, 
     return {"name": name, "records": len(typed_rows), **result}
 
 
-class TransformHandler(pnehttp.JsonHandler):
+class TransformHandler(corehttp.JsonHandler):
     ROUTES = {("POST", "/run"): "run", ("GET", "/status"): "status"}
 
     LAST = {"runs": 0, "last": None}
@@ -255,4 +255,4 @@ class TransformHandler(pnehttp.JsonHandler):
 
 
 if __name__ == "__main__":
-    pnehttp.serve(TransformHandler, 8104, startup=pnehttp.wait_for_broker)
+    corehttp.serve(TransformHandler, 8104, startup=corehttp.wait_for_broker)

@@ -19,7 +19,7 @@ Modes:
 
 POST /construct {"statement": "..."} -> proposal with entities (never writes)
 POST /commit {"proposalId": "...", "entities": [...], "authority": {...}}
-  -> upsert (gated by PNE_ADAPTIVE_EXECUTE env var)
+  -> upsert (gated by ANTARES_CE_ADAPTIVE_EXECUTE env var)
 """
 
 from __future__ import annotations
@@ -32,30 +32,30 @@ import secrets
 import urllib.request
 from pathlib import Path
 
-import pnehttp
-from pnehttp import prop, rel
+import corehttp
+from corehttp import prop, rel
 
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "").strip()
-# Demo default model — override with PNE_ADAPTIVE_MODEL (config, not a secret).
-ANTHROPIC_MODEL = os.environ.get("PNE_ADAPTIVE_MODEL", "claude-opus-4-8")
+# Demo default model; override with ANTARES_CE_ADAPTIVE_MODEL (config, not a secret).
+ANTHROPIC_MODEL = os.environ.get("ANTARES_CE_ADAPTIVE_MODEL", "claude-opus-4-8")
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
-# Demo study id used in stub/id examples — override with PNE_STUDY_ID.
-STUDY_ID = os.environ.get("PNE_STUDY_ID", "CARDIO-118")
-ADAPTIVE_EXECUTE = os.environ.get("PNE_ADAPTIVE_EXECUTE", "").strip().lower() in ("1", "true", "yes")
+# Demo study id used in stub/id examples; override with ANTARES_CE_STUDY_ID.
+STUDY_ID = os.environ.get("ANTARES_CE_STUDY_ID", "CARDIO-118")
+ADAPTIVE_EXECUTE = os.environ.get("ANTARES_CE_ADAPTIVE_EXECUTE", "").strip().lower() in ("1", "true", "yes")
 
-DECISION_LOG_DIR = Path(os.environ.get("PNE_ADAPTIVE_DECISIONS", "/adaptive-decisions"))
+DECISION_LOG_DIR = Path(os.environ.get("ANTARES_CE_ADAPTIVE_DECISIONS", "/adaptive-decisions"))
 DECISION_LOG_DIR.mkdir(parents=True, exist_ok=True)
 DECISION_LOG_PATH = DECISION_LOG_DIR / "decisions.jsonl"
 
 def _load_allowed_config() -> tuple[list[str], dict]:
     """Load type/attribute allow-lists from env JSON or adjacent config file."""
-    raw = os.environ.get("PNE_ADAPTIVE_ALLOWED_JSON", "").strip()
+    raw = os.environ.get("ANTARES_CE_ADAPTIVE_ALLOWED_JSON", "").strip()
     if raw:
         data = json.loads(raw)
     else:
         cfg_path = Path(
             os.environ.get(
-                "PNE_ADAPTIVE_ALLOWED_PATH",
+                "ANTARES_CE_ADAPTIVE_ALLOWED_PATH",
                 str(Path(__file__).with_name("allowed.json")),
             )
         )
@@ -225,7 +225,7 @@ def record_decision(proposal_id: str, decision: str, entities: list[dict], autho
         f.write(json.dumps(record) + "\n")
 
 
-class AdaptiveHandler(pnehttp.JsonHandler):
+class AdaptiveHandler(corehttp.JsonHandler):
     ROUTES = {
         ("POST", "/construct"): "construct",
         ("POST", "/commit"): "commit",
@@ -273,7 +273,7 @@ class AdaptiveHandler(pnehttp.JsonHandler):
         }
 
     def commit(self, body):
-        """Execute: accepts proposal + entities, requires authority, gates on PNE_ADAPTIVE_EXECUTE."""
+        """Execute: accepts proposal + entities, requires authority, gates on ANTARES_CE_ADAPTIVE_EXECUTE."""
         proposal_id = (body or {}).get("proposalId", "").strip()
         entities = (body or {}).get("entities", [])
         authority = (body or {}).get("authority", {})
@@ -294,8 +294,8 @@ class AdaptiveHandler(pnehttp.JsonHandler):
             record_decision(proposal_id, "denied", entities, authority)
             return 403, {
                 "error": (
-                    "Execution denied: PNE_ADAPTIVE_EXECUTE is not enabled. "
-                    "Set PNE_ADAPTIVE_EXECUTE=true to allow adaptive writes."
+                    "Execution denied: ANTARES_CE_ADAPTIVE_EXECUTE is not enabled. "
+                    "Set ANTARES_CE_ADAPTIVE_EXECUTE=true to allow adaptive writes."
                 ),
                 "proposalId": proposal_id,
                 "executed": False,
@@ -305,7 +305,7 @@ class AdaptiveHandler(pnehttp.JsonHandler):
         now = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
         authority_source = authority.get("source") or authority.get("approver") or "adaptive-commit"
         
-        pnehttp.broker_upsert(
+        corehttp.broker_upsert(
             entities,
             provenance={
                 "source": authority_source,
@@ -337,4 +337,4 @@ class AdaptiveHandler(pnehttp.JsonHandler):
 
 
 if __name__ == "__main__":
-    pnehttp.serve(AdaptiveHandler, 8106, startup=pnehttp.wait_for_broker)
+    corehttp.serve(AdaptiveHandler, 8106, startup=corehttp.wait_for_broker)

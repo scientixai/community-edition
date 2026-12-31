@@ -1,4 +1,4 @@
-# PNE CE MCP server
+# Community Edition MCP server
 
 One small, standard-library MCP server over the running broker. Tools:
 
@@ -16,14 +16,14 @@ Load the example data first (`examples/cvrm-118/README.md`).
 
 Settings > Developer > Edit Config, merge `claude_desktop_config.example.json`,
 and set `args` to the absolute path of this directory's `server.py`. `BROKER`
-is the broker's host URL (`http://127.0.0.1:9090` with the default compose;
+is the broker's host URL (`http://127.0.0.1:1026` with the default compose;
 `http://127.0.0.1:19091` with `docker-compose.local-run.yaml`). Restart Claude
 Desktop.
 
 ## Clients that connect by URL (for example ChatGPT developer mode)
 
 ```bash
-BROKER=http://127.0.0.1:9090 python3 mcp/server.py --http 8765
+BROKER=http://127.0.0.1:1026 python3 mcp/server.py --http 8765
 ```
 
 serves MCP at `http://127.0.0.1:8765/mcp` (Streamable HTTP, JSON responses).

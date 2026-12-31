@@ -8,17 +8,15 @@ questions they left open.
 - **Laptop-first, no Garnet dependency, inspired-by only.** No Garnet
   images, no CDK, no SQS/SNS/S3/Athena. Garnet is credited as
   architectural inspiration in prose only; see `architecture.md`.
-- **Broker = upstream NEC Scorpio, in-memory profile**
-  (`scorpiobroker/all-in-one-runner:java-6.0.1`). Kafka only if
-  multi-node scale is ever needed, still cloud-agnostic. There is no
-  upstream "6.0.10" to chase; that is a re-packager's own image
-  version. [Certain: checked upstream tags]
+- **Broker = Antares Core v0.1.0**, built from a pinned source commit.
+  A single Rust process stores current state and history in embedded
+  SQLite. No external database server or message bus is required.
 - **License Apache-2.0**, matching T.O.P.; no proprietary code, ever.
   The Community Edition lives in its own public repository. Reaffirmed
   against GPLv3/AGPLv3 with the tradeoffs documented publicly in
   `licensing.md`; project-identity protection comes from trademark
   law (`TRADEMARKS.md`), not copyleft.
-- **Naming**: "Provenance Neural Engine - Community Edition" for this
+- **Naming**: "Scientix.ai Community Edition" for this
   repository. Keep naming durable and public-safe; do not encode internal
   product planning in this tree.
 - **T.O.P. is the vocabulary source**: cr-domain ontology, examples,
@@ -36,7 +34,7 @@ questions they left open.
 1. **Lake persistence: filesystem for objects, DuckDB for query.**
    Dataset-JSON and SDTM outputs are plain files under `lake/data`;
    the lake service runs DuckDB over them read-only. Postgres would
-   have been one fewer container but a worse Athena analogy and a
+   add a database server and be a worse Athena analogy and a
    worse "just ls the lake" demo. [Decided; the data shapes are small
    files, exactly DuckDB's sweet spot] The full rationale, the reopen
    conditions, and swap recipes (Postgres, Athena, Trino, ClickHouse,
@@ -63,26 +61,24 @@ questions they left open.
    key on conference wifi. The stub only understands the demo statement
    shapes, and says so in its error message. [Decided]
 
-5. **Broker: published image for v1.** `broker/build/` documents the
-   from-source recipe (Tier B) but nothing depends on it. [Decided;
-   revisit only if branding demands a Scientix-built image]
+5. **Broker: built from pinned source.** `broker/Dockerfile` builds
+   Antares Core for linux/amd64 and linux/arm64. See `broker/README.md`.
+   [Decided]
 
 6. **Context serving.** The T.O.P. NGSI-LD context artifact is vendored
    and merged (by `infra/scripts/build-context.py`) with a supplement
    layer: cr: instance-level terms that T.O.P.'s own worked examples and
    SDTM projections use but that the generated context omits, plus a
-   small pne: namespace for demo-only display terms. The remote ETSI
+   small antares-ce: namespace for demo-only display terms. The remote ETSI
    core-context reference is dropped because NGSI-LD brokers append the
    core context implicitly; the merged file is fully self-contained and
-   served by the web service, so the whole stack runs with no internet
-   access. [Certain for Scorpio 6.0.1: verified by round-trip]
+   included inline in NGSI-LD writes, so the whole stack runs with no
+   internet access and with remote context fetching disabled in Antares Core.
 
-7. **Packaging: prebuilt images first, two installer skins.** Releases
-   push multi-arch images to GHCR so install day pulls instead of
-   builds; the curl-able `install.sh` and the `npx pne-community-edition`
-   wrapper are thin skins over the same flow (check Docker, fetch the
-   pinned release, compose up, wait for broker health). The npx package
-   has zero npm dependencies. [Decided]
+7. **Packaging: installer and clone.** The curl-able `install.sh`
+   checks Docker, fetches the pinned release, starts Compose, and waits
+   for broker health. A clone runs the same stack with Docker Compose.
+   `scripts/ce.sh` provides lifecycle commands in both cases. [Decided]
 
 8. **Connectors: one rclone bridge, off by default.** Remote storage
    in and out (Google Drive, OneDrive, WebDAV, S3, SFTP, and everything

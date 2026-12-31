@@ -30,7 +30,7 @@
 <p class="crumbs"><a href="index.html">Community Edition</a> / Docs / Connectors</p>
 <h1>Remote storage, in and out</h1>
 <p class="summary">Study definitions rarely start life on the machine running the pipeline, and SDTM outputs rarely end there. The connector bridge covers both directions with a single optional service built on <a href="https://rclone.org">rclone</a>, which speaks Google Drive, OneDrive, WebDAV (Nextcloud, SharePoint), S3 and S3-compatibles, SFTP, and dozens more backends.</p>
-<div class="note"><p>Connectors are off by default. The core stack stays fully offline-capable; nothing phones anywhere until you enable the profile and configure a remote.</p></div>
+<div class="note"><p>Connectors are off by default. The default local synthetic pipeline needs no configured remote storage or model API. The optional connector profile requires a configured remote; installation downloads dependencies.</p></div>
 
 <h2 id="enable">Enable</h2>
 <pre><code>docker compose --profile connectors up -d</code></pre>
@@ -62,7 +62,7 @@ curl -X POST localhost:8107/remotes -H 'Content-Type: application/json' -d '{
 <span class="c"># test, pull, publish</span>
 curl -X POST localhost:8107/check   -d '{"remote": "sitehub"}' -H 'Content-Type: application/json'
 curl -X POST localhost:8107/pull    -d '{"remote": "sitehub", "path": "studies"}' -H 'Content-Type: application/json'
-curl -X POST localhost:8107/publish -d '{"remote": "sitehub", "path": "pne-lake"}' -H 'Content-Type: application/json'</code></pre>
+curl -X POST localhost:8107/publish -d '{"remote": "sitehub", "path": "antares-ce-lake"}' -H 'Content-Type: application/json'</code></pre>
 
 <h2 id="credentials">Notes on credentials</h2>
 <ul>
@@ -95,7 +95,7 @@ curl -X POST localhost:8107/publish -d '{"remote": "sitehub", "path": "pne-lake"
         <a href="https://scientix.ai/">Sponsored by ScientixAI</a></div>
     </nav>
   </div>
-  <p class="legal">Provenance Neural Engine&trade; Community Edition. Copyright 2026 Scientix.AI. Code under Apache-2.0. "Provenance Neural Engine" and "PNE" are trademarks of Scientix.AI; the Apache license grants no trademark rights.</p>
+  <p class="legal">Scientix.ai Community Edition with Antares Core. Copyright 2026 Scientix.ai. Code under Apache-2.0. Antares Core is a trademark of Scientix.ai; the Apache license grants no trademark rights.</p>
 </div></footer>
 <script src="site.js"></script>
 </body>

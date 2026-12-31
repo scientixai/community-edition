@@ -19,11 +19,11 @@ from __future__ import annotations
 import os
 from datetime import datetime, timezone
 
-import pnehttp
+import corehttp
 from dataset_json import build_dataset_json
 
-LAKE_URL = os.environ.get("PNE_LAKE_URL", "http://lake:8105")
-STUDY_ID_DEFAULT = os.environ.get("PNE_STUDY_ID", "CARDIO-118")
+LAKE_URL = os.environ.get("ANTARES_CE_LAKE_URL", "http://lake:8105")
+STUDY_ID_DEFAULT = os.environ.get("ANTARES_CE_STUDY_ID", "CARDIO-118")
 
 
 def value(entity: dict | None, attr: str, default=""):
@@ -40,7 +40,7 @@ def lake_write(rel_path: str, content, provenance: dict | None = None) -> dict:
     write_body = {"path": rel_path, "content": content}
     if provenance:
         write_body["provenance"] = provenance
-    status, body = pnehttp.request(
+    status, body = corehttp.request(
         "POST",
         f"{LAKE_URL}/objects",
         body=write_body,
@@ -50,13 +50,13 @@ def lake_write(rel_path: str, content, provenance: dict | None = None) -> dict:
     return body or {}
 
 
-class ProjectionHandler(pnehttp.JsonHandler):
+class ProjectionHandler(corehttp.JsonHandler):
     ROUTES = {("POST", "/project"): "project"}
 
     def project(self, body):
         study_id = (body or {}).get("studyId") or STUDY_ID_DEFAULT
         timestamp = datetime.now(timezone.utc).isoformat()
-        studies = pnehttp.broker_get_entities(
+        studies = corehttp.broker_get_entities(
             "Study", query=f'studyId=="{study_id}"'
         )
         if not studies:
@@ -67,14 +67,14 @@ class ProjectionHandler(pnehttp.JsonHandler):
         if sponsor_ref:
             sponsors = [
                 s
-                for s in pnehttp.broker_get_entities("Sponsor")
+                for s in corehttp.broker_get_entities("Sponsor")
                 if s["id"] == sponsor_ref
             ]
             sponsor = sponsors[0] if sponsors else None
 
-        arms = pnehttp.broker_get_entities("Arm")
-        criteria = pnehttp.broker_get_entities("EligibilityCriterion")
-        visits = pnehttp.broker_get_entities("VisitDefinition")
+        arms = corehttp.broker_get_entities("Arm")
+        criteria = corehttp.broker_get_entities("EligibilityCriterion")
+        visits = corehttp.broker_get_entities("VisitDefinition")
 
         outputs = []
 
@@ -207,4 +207,4 @@ class ProjectionHandler(pnehttp.JsonHandler):
 
 
 if __name__ == "__main__":
-    pnehttp.serve(ProjectionHandler, 8102, startup=pnehttp.wait_for_broker)
+    corehttp.serve(ProjectionHandler, 8102, startup=corehttp.wait_for_broker)

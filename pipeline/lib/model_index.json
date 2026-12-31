@@ -15,7 +15,7 @@
     "ActivityOccurrence": {"out": ["performedBy", "prov:used"]},
     "AssayResult": {"out": ["performedBy"]},
     "Person": {"in": [["Delegation", "delegate"], ["Credential", "credentialOf"]]},
-    "pne:Device": {"in": [["Credential", "credentialOf"]]}
+    "antares-ce:Device": {"in": [["Credential", "credentialOf"]]}
   },
   "steps": ["ActivityOccurrence", "CustodyEvent", "AssayResult"],
   "taskRequirements": {

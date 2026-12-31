@@ -12,16 +12,15 @@
 
 set -euo pipefail
 
-BROKER_URL="${PNE_BROKER_URL:-http://localhost:9090}"
-USDM_URL="${PNE_USDM_URL:-http://localhost:8101}"
-PROJECTION_URL="${PNE_PROJECTION_URL:-http://localhost:8102}"
-LAKE_URL="${PNE_LAKE_URL:-http://localhost:8105}"
-# Broker resolves the Link context from inside the compose network; use web:8080 not localhost.
-CONTEXT_URL="${PNE_CONTEXT_URL:-http://web:8080/context/pne-context.jsonld}"
-LAKE_DIR="${PNE_LAKE_DIR:-./lake/data}"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+BROKER_URL="${ANTARES_CE_BROKER_URL:-http://127.0.0.1:${ANTARES_CE_BROKER_PORT:-1026}}"
+USDM_URL="${ANTARES_CE_USDM_URL:-http://localhost:8101}"
+PROJECTION_URL="${ANTARES_CE_PROJECTION_URL:-http://localhost:8102}"
+LAKE_URL="${ANTARES_CE_LAKE_URL:-http://localhost:8105}"
+LAKE_DIR="${ANTARES_CE_LAKE_DIR:-./lake/data}"
 
 echo "[prove-provenance] Waiting for services..."
-until curl -sf "${BROKER_URL}/q/health" > /dev/null 2>&1; do sleep 1; done
+until curl -sf "${BROKER_URL}/health" > /dev/null 2>&1; do sleep 1; done
 until curl -sf "${USDM_URL}/health" > /dev/null 2>&1; do sleep 1; done
 until curl -sf "${PROJECTION_URL}/health" > /dev/null 2>&1; do sleep 1; done
 until curl -sf "${LAKE_URL}/health" > /dev/null 2>&1; do sleep 1; done
@@ -39,9 +38,10 @@ if [ -z "$STUDY_ID" ]; then
   exit 1
 fi
 
+CONTEXT_LINK=$(python3 -B "$ROOT/infra/scripts/context-link.py" "$BROKER_URL")
 STUDY_ENTITY=$(curl -sf -X GET "${BROKER_URL}/ngsi-ld/v1/entities/${STUDY_ID}" \
   -H "Accept: application/json" \
-  -H "Link: <${CONTEXT_URL}>; rel=\"http://www.w3.org/ns/json-ld#context\"; type=\"application/ld+json\"")
+  -H "$CONTEXT_LINK")
 
 WP01_SOURCE=$(echo "$STUDY_ENTITY" | python3 -c "import sys, json; e = json.load(sys.stdin); print(e.get('dataSource', {}).get('value', ''))")
 WP01_LOADER=$(echo "$STUDY_ENTITY" | python3 -c "import sys, json; e = json.load(sys.stdin); print(e.get('dataLoader', {}).get('value', ''))")
@@ -65,7 +65,7 @@ echo "============================================================"
 python3 pipeline/lib/seed_helper.py infra/seed/enrollment-batch.json > /dev/null
 PARTICIPANT_ENTITY=$(curl -sf -X GET "${BROKER_URL}/ngsi-ld/v1/entities/urn:ngsi-ld:Participant:cardio-118-hou-07-p2201" \
   -H "Accept: application/json" \
-  -H "Link: <${CONTEXT_URL}>; rel=\"http://www.w3.org/ns/json-ld#context\"; type=\"application/ld+json\"")
+  -H "$CONTEXT_LINK")
 
 WP11_SOURCE=$(echo "$PARTICIPANT_ENTITY" | python3 -c "import sys, json; e = json.load(sys.stdin); print(e.get('dataSource', {}).get('value', ''))")
 WP11_LOADER=$(echo "$PARTICIPANT_ENTITY" | python3 -c "import sys, json; e = json.load(sys.stdin); print(e.get('dataLoader', {}).get('value', ''))")
@@ -93,7 +93,7 @@ echo "============================================================"
 
 curl -sf -X POST "${PROJECTION_URL}/project" -H "Content-Type: application/json" -d '{}' > /dev/null
 
-SIDECAR_TS="${LAKE_DIR}/datasetjson/.pne-provenance/ts.json.json"
+SIDECAR_TS="${LAKE_DIR}/datasetjson/.provenance/ts.json.json"
 if [ ! -f "$SIDECAR_TS" ]; then
   echo "[prove-provenance] FAIL: WP-08 sidecar not found at $SIDECAR_TS"
   exit 1
@@ -128,7 +128,7 @@ until curl -sf "${LAKE_URL}/files" | grep -q "sdtm/vs.csv"; do
   sleep 2
 done
 
-SIDECAR_VS="${LAKE_DIR}/sdtm/.pne-provenance/vs.csv.json"
+SIDECAR_VS="${LAKE_DIR}/sdtm/.provenance/vs.csv.json"
 if [ ! -f "$SIDECAR_VS" ]; then
   echo "[prove-provenance] FAIL: WP-04 sidecar not found at $SIDECAR_VS"
   exit 1

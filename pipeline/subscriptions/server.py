@@ -16,21 +16,21 @@ import os
 import threading
 from pathlib import Path
 
-import pnehttp
+import corehttp
 
-NOTIFY_URL = os.environ.get("PNE_NOTIFY_URL", "http://subscriptions:8103/notify")
-TRANSFORM_URL = os.environ.get("PNE_TRANSFORM_URL", "http://transform:8104")
-SUBSCRIPTION_ID = "urn:ngsi-ld:Subscription:pne-ce-pipeline"
+NOTIFY_URL = os.environ.get("ANTARES_CE_NOTIFY_URL", "http://subscriptions:8103/notify")
+TRANSFORM_URL = os.environ.get("ANTARES_CE_TRANSFORM_URL", "http://transform:8104")
+SUBSCRIPTION_ID = "urn:ngsi-ld:Subscription:antares-ce-pipeline"
 
 
 def _load_watched_types() -> list[str]:
     """Load subscription watch types from env JSON or adjacent config file."""
-    raw = os.environ.get("PNE_WATCHED_TYPES", "").strip()
+    raw = os.environ.get("ANTARES_CE_WATCHED_TYPES", "").strip()
     if raw:
         return list(json.loads(raw))
     cfg_path = Path(
         os.environ.get(
-            "PNE_WATCHED_TYPES_PATH",
+            "ANTARES_CE_WATCHED_TYPES_PATH",
             str(Path(__file__).with_name("watched-types.json")),
         )
     )
@@ -46,14 +46,14 @@ TRANSFORM_PENDING = threading.Event()
 
 def register_subscription():
     """Create (or replace) the pipeline subscription once the broker is up."""
-    if not pnehttp.wait_for_broker():
+    if not corehttp.wait_for_broker():
         print("[subscriptions] broker never became healthy", flush=True)
         return
     subscription = {
-        "@context": pnehttp.CONTEXT_URL,
+        "@context": corehttp.CONTEXT,
         "id": SUBSCRIPTION_ID,
         "type": "Subscription",
-        "description": "PNE CE: execution-data changes trigger the sdtm.oak transform",
+        "description": "Community Edition: execution-data changes trigger the sdtm.oak transform",
         "entities": [{"type": t} for t in WATCHED_TYPES],
         "notification": {
             "endpoint": {"uri": NOTIFY_URL, "accept": "application/json"},
@@ -61,12 +61,12 @@ def register_subscription():
         },
     }
     # Delete a leftover subscription from a previous run, then create.
-    pnehttp.request(
-        "DELETE", f"{pnehttp.BROKER_URL}/ngsi-ld/v1/subscriptions/{SUBSCRIPTION_ID}"
+    corehttp.request(
+        "DELETE", f"{corehttp.BROKER_URL}/ngsi-ld/v1/subscriptions/{SUBSCRIPTION_ID}"
     )
-    status, body = pnehttp.request(
+    status, body = corehttp.request(
         "POST",
-        f"{pnehttp.BROKER_URL}/ngsi-ld/v1/subscriptions",
+        f"{corehttp.BROKER_URL}/ngsi-ld/v1/subscriptions",
         body=subscription,
         headers={"Content-Type": "application/ld+json"},
     )
@@ -79,7 +79,7 @@ def transform_worker():
         TRANSFORM_PENDING.wait()
         TRANSFORM_PENDING.clear()
         try:
-            status, body = pnehttp.request(
+            status, body = corehttp.request(
                 "POST", f"{TRANSFORM_URL}/run", body={}, timeout=310
             )
             outputs = (body or {}).get("outputs", [])
@@ -106,7 +106,7 @@ def record_event(kind: str, detail: dict):
     print(f"[subscriptions] {kind}: {detail}", flush=True)
 
 
-class SubscriptionsHandler(pnehttp.JsonHandler):
+class SubscriptionsHandler(corehttp.JsonHandler):
     ROUTES = {
         ("POST", "/notify"): "notify",
         ("GET", "/events"): "events",
@@ -132,9 +132,9 @@ class SubscriptionsHandler(pnehttp.JsonHandler):
             return 200, {"events": list(reversed(EVENTS))}
 
     def subscription(self, _body):
-        status, body = pnehttp.request(
+        status, body = corehttp.request(
             "GET",
-            f"{pnehttp.BROKER_URL}/ngsi-ld/v1/subscriptions/{SUBSCRIPTION_ID}",
+            f"{corehttp.BROKER_URL}/ngsi-ld/v1/subscriptions/{SUBSCRIPTION_ID}",
             headers={"Accept": "application/json"},
         )
         return status, body
@@ -146,4 +146,4 @@ def startup():
 
 
 if __name__ == "__main__":
-    pnehttp.serve(SubscriptionsHandler, 8103, startup=startup)
+    corehttp.serve(SubscriptionsHandler, 8103, startup=startup)

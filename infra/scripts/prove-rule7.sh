@@ -40,16 +40,16 @@ EXECUTE_ENABLED=$(echo "$INITIAL_MODE" | python3 -c "import json,sys; print(json
 echo "   Execute enabled: $EXECUTE_ENABLED"
 
 if [ "$EXECUTE_ENABLED" = "True" ] || [ "$EXECUTE_ENABLED" = "true" ]; then
-  echo "   PNE_ADAPTIVE_EXECUTE is already enabled, skipping deny test"
+  echo "   ANTARES_CE_ADAPTIVE_EXECUTE is already enabled, skipping deny test"
   SKIP_DENY=true
 else
-  echo "   PNE_ADAPTIVE_EXECUTE is disabled (default), will test deny path first"
+  echo "   ANTARES_CE_ADAPTIVE_EXECUTE is disabled (default), will test deny path first"
   SKIP_DENY=false
 fi
 echo
 
 if [ "$SKIP_DENY" = "false" ]; then
-  step "5. Commit without PNE_ADAPTIVE_EXECUTE: expect 403 denial (recorded)"
+  step "5. Commit without ANTARES_CE_ADAPTIVE_EXECUTE: expect 403 denial (recorded)"
   COMMIT_RESPONSE=$(curl -s -X POST "$ADAPTIVE_URL/commit" \
     -H 'Content-Type: application/json' \
     -d "{
@@ -77,14 +77,14 @@ if [ "$SKIP_DENY" = "false" ]; then
   echo
 fi
 
-step "7. Enable PNE_ADAPTIVE_EXECUTE and prove allow path"
+step "7. Enable ANTARES_CE_ADAPTIVE_EXECUTE and prove allow path"
 if [ "$EXECUTE_ENABLED" = "True" ] || [ "$EXECUTE_ENABLED" = "true" ]; then
   echo "   Already enabled, proceeding to allow test"
 else
   # Try to enable via docker compose
   if command -v docker &> /dev/null && [ -f docker-compose.yaml ]; then
-    echo "   Restarting adaptive with PNE_ADAPTIVE_EXECUTE=true..."
-    PNE_ADAPTIVE_EXECUTE=true docker compose up -d adaptive 2>&1 | head -5
+    echo "   Restarting adaptive with ANTARES_CE_ADAPTIVE_EXECUTE=true..."
+    ANTARES_CE_ADAPTIVE_EXECUTE=true docker compose up -d adaptive 2>&1 | head -5
     sleep 3
     
     # Verify it took effect
@@ -94,20 +94,20 @@ else
       echo "✓ Execute enabled successfully"
     else
       echo "✗ Failed to enable execute. To test allow path manually:"
-      echo "   PNE_ADAPTIVE_EXECUTE=true docker compose up -d adaptive"
+      echo "   ANTARES_CE_ADAPTIVE_EXECUTE=true docker compose up -d adaptive"
       echo "   Then re-run this script."
       exit 1
     fi
   else
-    echo "✗ Cannot toggle PNE_ADAPTIVE_EXECUTE (docker compose not available)"
-    echo "   To complete proof, run: PNE_ADAPTIVE_EXECUTE=true docker compose up -d adaptive"
+    echo "✗ Cannot toggle ANTARES_CE_ADAPTIVE_EXECUTE (docker compose not available)"
+    echo "   To complete proof, run: ANTARES_CE_ADAPTIVE_EXECUTE=true docker compose up -d adaptive"
     echo "   Then re-run this script to verify the allow path."
     exit 0
   fi
 fi
 echo
 
-step "8. Commit WITH PNE_ADAPTIVE_EXECUTE: expect 200 success (recorded as allowed)"
+step "8. Commit WITH ANTARES_CE_ADAPTIVE_EXECUTE: expect 200 success (recorded as allowed)"
 # Generate a new proposal for the allow test
 ALLOW_RESPONSE=$(curl -sf -X POST "$ADAPTIVE_URL/construct" \
   -H 'Content-Type: application/json' \
@@ -159,10 +159,10 @@ Engineering Floor Rule 7 implementation verified:
 
 ✓ Capability: /construct can build entities from natural language
 ✗ Authority: /construct cannot write to the broker (propose-only)
-✓ Gate: /commit requires explicit authority object and PNE_ADAPTIVE_EXECUTE
+✓ Gate: /commit requires explicit authority object and ANTARES_CE_ADAPTIVE_EXECUTE
 ✓ Record: All commit attempts are logged (allowed and denied)
-✓ Deny path: Without PNE_ADAPTIVE_EXECUTE, execution returns 403
-✓ Allow path: With PNE_ADAPTIVE_EXECUTE=true, execution succeeds and writes to broker
+✓ Deny path: Without ANTARES_CE_ADAPTIVE_EXECUTE, execution returns 403
+✓ Allow path: With ANTARES_CE_ADAPTIVE_EXECUTE=true, execution succeeds and writes to broker
 
 Decision log: /adaptive-decisions/decisions.jsonl (persisted in Docker volume)
 EOF

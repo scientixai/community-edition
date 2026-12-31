@@ -26,7 +26,7 @@ import asof
 import projections
 
 API_URL = "https://api.anthropic.com/v1/messages"
-MODEL = os.environ.get("PNE_ASK_MODEL", "claude-opus-5-5")
+MODEL = os.environ.get("ANTARES_CE_ASK_MODEL", "claude-opus-5-5")
 MAX_ROUNDS = 8
 
 SYSTEM = """You answer questions about clinical study CVRM-118 for a live audience.

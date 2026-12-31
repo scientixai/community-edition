@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Setup - PNE Community Edition</title>
+<title>Setup - Scientix.ai Community Edition</title>
 <style>
   :root {
     --surface: #131313; --surface-low: #1c1b1b; --surface-high: #2a2a2a;
@@ -71,7 +71,7 @@
   <div class="step">
     <h2><span class="num">1</span>Service health</h2>
     <p>Everything below should turn teal within a minute of
-       <code>docker compose up -d</code>. The broker (a JVM) is the slow one.</p>
+       <code>docker compose up -d</code>. The first start builds the Antares Core broker image.</p>
     <div id="health-row"></div>
     <pre class="out" id="out-h"></pre>
   </div>
@@ -173,7 +173,7 @@ const act = (el, id, fn) => fn().then((r) => out(id, r)).catch((e) => out(id, St
 async function health() {
   const row = document.getElementById('health-row');
   row.innerHTML = '';
-  const services = ['broker|/api/broker/q/health', 'web|/health', 'usdm|/api/usdm/health',
+  const services = ['broker|/api/broker/health', 'web|/health', 'usdm|/api/usdm/health',
     'projection|/api/projection/health', 'subscriptions|/api/subscriptions/health',
     'transform|/api/transform/health', 'lake|/api/lake/health', 'adaptive|/api/adaptive/health',
     'bridge|/api/bridge/health'];
@@ -233,7 +233,7 @@ const pull = (el) => act(el, 'out-c', () => jfetch('/api/bridge/pull', {
 const publish = (el) => act(el, 'out-c', () => jfetch('/api/bridge/publish', {
   method: 'POST', headers: {'Content-Type': 'application/json'},
   body: JSON.stringify({remote: document.getElementById('c-remote').value,
-                        path: document.getElementById('c-path').value || 'pne-lake'})}));
+                        path: document.getElementById('c-path').value || 'antares-ce-lake'})}));
 
 renderParams();
 health();

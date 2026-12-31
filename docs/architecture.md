@@ -6,13 +6,13 @@
                  │  walkthrough UI · JSON-LD context host ·        │
                  │  same-origin /api proxy to every service        │
                  └───────┬─────────────────────────────────────────┘
-                         │ serves /context/pne-context.jsonld
+                         │ proxies /api/broker
                          ▼
 ┌──────────┐   NGSI-LD  ┌──────────────────┐   notification   ┌───────────────┐
-│  usdm    │──entities─▶│  Scorpio :9090   │─────POST────────▶│ subscriptions │
-│  :8101   │            │  in-memory       │                  │ :8103         │
-└──────────┘            │  all-in-one      │                  └──────┬────────┘
-                        │  + PostGIS       │                         │ POST /run
+│  usdm    │──entities─▶│ Antares Core:1026│─────POST────────▶│ subscriptions │
+│  :8101   │            │  embedded SQLite │                  │ :8103         │
+└──────────┘            │  single process  │                  └──────┬────────┘
+                        │                  │                         │ POST /run
 ┌──────────┐   reads    └──────────────────┘   reads                 ▼
 │projection│◀───────────────────┘  └─────────────────────▶┌───────────────┐
 │  :8102   │                                              │  transform    │
@@ -30,7 +30,7 @@
 
 ## Why this stack runs on a laptop
 
-This Community Edition was inspired by the [AWS Garnet Framework](https://github.com/awslabs/garnet-framework) — an open NGSI-LD context broker on commodity cloud infrastructure. Garnet is a strong path if you want to explore that deployment model. We chose a different release shape on purpose.
+This Community Edition was inspired by the [AWS Garnet Framework](https://github.com/awslabs/garnet-framework), an open NGSI-LD context broker on commodity cloud infrastructure. Garnet is a strong path if you want to explore that deployment model. We chose a different release shape on purpose.
 
 We wanted something that did **not** require a full cloud account and all of its complexity, so the novelty of NGSI-LD in this still-unproven clinical domain could be demonstrated on a laptop: self-contained, inspectable, and something an audience can run after the talk. That decision is about how we teach and grow the Community Edition with contributors. It is not an argument against Garnet or against cloud deployments.
 
@@ -69,8 +69,8 @@ network at all.
 ## Data flow, end to end
 
 1. `usdm` maps a USDM-style study definition to cr-domain entities and
-   batch-upserts them with the payload `@context` pointing at the file
-   the web service hosts. The broker dereferences it once and caches.
+   batch-upserts them with the `@context` object included inline in
+   each entity. Antares Core does not fetch remote contexts.
 2. `projection` reads the design entities back (compacted via the same
    context) and writes TS/TA/TI/TV Dataset-JSON to the lake via `POST
    /objects`.
@@ -110,7 +110,7 @@ write them to the broker (authority). This edition implements:
 - **Explicit authority gate**: `POST /commit` accepts the proposal,
   entities, and an `authority` object (containing explicit decision
   fields like source, approver, reason). Execution is gated by the
-  `PNE_ADAPTIVE_EXECUTE` environment variable (default deny).
+  `ANTARES_CE_ADAPTIVE_EXECUTE` environment variable (default deny).
 - **Durable decision record**: Every commit attempt (allowed or denied)
   is logged to an append-only JSONL file at
   `/adaptive-decisions/decisions.jsonl`, recording the proposal id,

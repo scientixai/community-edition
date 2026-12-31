@@ -5,7 +5,7 @@ FROM python:3.12-slim
 # Corporate proxy / TLS-inspection support: drop your proxy's CA
 # certificates (*.crt) into lake/build-support/ca/ before building.
 # The directory ships empty; this is a no-op on a normal network.
-COPY build-support/ca/ /usr/local/share/ca-certificates/pne/
+COPY build-support/ca/ /usr/local/share/ca-certificates/community-edition/
 RUN update-ca-certificates
 ENV PIP_CERT=/etc/ssl/certs/ca-certificates.crt
 

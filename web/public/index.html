@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Provenance Neural Engine - Community Edition</title>
+<title>Scientix.ai Community Edition</title>
 <style>
   /* Self-contained on purpose: no CDN, no webfonts, runs on conference
      wifi. Palette: dark surfaces, teal primary, copper secondary,
@@ -96,10 +96,10 @@
 <body>
 <header>
   <div class="wrap">
-    <h1>Provenance Neural Engine <span class="edition">Community Edition</span></h1>
+    <h1>Scientix.ai <span class="edition">Community Edition</span></h1>
     <p>A clinical study flowing from USDM authoring to SDTM datasets through an
        NGSI-LD broker, on your laptop, with no cloud account. Broker: upstream
-       NEC Scorpio, in-memory profile. Vocabulary: T.O.P. cr-domain.
+       Antares Core, embedded SQLite storage. Vocabulary: T.O.P. cr-domain.
        Transform: sdtm.oak.
        First time here? Run the <a href="/setup.html" style="color:var(--teal)">setup wizard</a>.</p>
     <div class="status-row" id="status-row"></div>
@@ -164,7 +164,7 @@ GROUP BY VISIT, VSTESTCD ORDER BY min(VISITNUM), VSTESTCD</textarea>
     <h2><span class="num">6</span>The sprinkle of AI</h2>
     <p>Natural language in, NGSI-LD entity out. Construct proposes entities;
        commit executes the proposal when the authority gate is enabled
-       (PNE_ADAPTIVE_EXECUTE). Uses the Anthropic API when a key is
+       (ANTARES_CE_ADAPTIVE_EXECUTE). Uses the Anthropic API when a key is
        configured; otherwise a deterministic offline stub.</p>
     <textarea id="statement" rows="3">Participant P2201 completed the Week 8 visit at the Houston site on June 1st, 2026. Seated systolic blood pressure was 121 mmHg.</textarea>
     <button onclick="construct(this)">Propose entity</button>
@@ -186,12 +186,11 @@ GROUP BY VISIT, VSTESTCD ORDER BY min(VISITNUM), VSTESTCD</textarea>
     Apache-2.0 · vocabulary from
     <a href="https://github.com/scientixai/the-ontology-project">The Ontology Project</a>
     · transform engine <a href="https://github.com/pharmaverse/sdtm.oak">sdtm.oak</a>
-    · broker <a href="https://github.com/ScorpioBroker/ScorpioBroker">NEC Scorpio</a> (in-memory profile)
+    · broker <a href="https://github.com/antares-intelligence-org/antares-core">Antares Core</a> (embedded SQLite)
     · architecture inspired by the AWS Garnet Framework, built without it: no SQS, no S3, no Athena, no cloud.
   </div>
 </footer>
 <script>
-const CTX_LINK = '<http://web:8080/context/pne-context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"';
 
 async function call(el, outId, fn) {
   const out = document.getElementById(outId);
@@ -220,7 +219,7 @@ async function jfetch(url, opts) {
 const loadStudy = (el) => call(el, 'out-1', () => jfetch('/api/usdm/load', {method: 'POST'}));
 const readStudy = (el) => call(el, 'out-1', () =>
   jfetch('/api/broker/ngsi-ld/v1/entities/urn:ngsi-ld:Study:CARDIO-118', {
-    headers: {Accept: 'application/json', Link: CTX_LINK},
+    headers: {Accept: 'application/json'},
   }));
 const project = (el) => call(el, 'out-2', () =>
   jfetch('/api/projection/project', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'}));
@@ -274,7 +273,7 @@ async function health() {
   const row = document.getElementById('status-row');
   row.innerHTML = '';
   const services = [
-    ['broker', '/api/broker/q/health'], ['usdm', '/api/usdm/health'],
+    ['broker', '/api/broker/health'], ['usdm', '/api/usdm/health'],
     ['projection', '/api/projection/health'], ['subscriptions', '/api/subscriptions/health'],
     ['transform', '/api/transform/health'], ['lake', '/api/lake/health'],
     ['adaptive', '/api/adaptive/health'],

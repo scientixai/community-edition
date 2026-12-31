@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OPENAPI = ROOT / "docs" / "api" / "openapi.yaml"
 
 # (service, method, path) as registered on the service itself.
-# /health is provided by JsonHandler for pnehttp services, or inline.
+# /health is provided by JsonHandler for corehttp services, or inline.
 EXPECTED: set[tuple[str, str, str]] = {
     # web
     ("web", "GET", "/health"),
@@ -70,7 +70,7 @@ SOURCE_FILES = {
     "transform": ROOT / "pipeline" / "transform" / "wrapper.py",
     "adaptive": ROOT / "adaptive" / "server.py",
     "bridge": ROOT / "bridge" / "server.py",
-    "pnehttp": ROOT / "pipeline" / "lib" / "pnehttp.py",
+    "corehttp": ROOT / "pipeline" / "lib" / "corehttp.py",
 }
 
 
@@ -110,12 +110,12 @@ def openapi_operations(text: str) -> set[tuple[str, str, str]]:
 def discover_from_source() -> set[tuple[str, str, str]]:
     found: set[tuple[str, str, str]] = set()
 
-    # pnehttp JsonHandler always serves GET /health
-    pnehttp = SOURCE_FILES["pnehttp"].read_text()
-    if '== "/health"' not in pnehttp and "path.split(\"?\")[0] == \"/health\"" not in pnehttp:
+    # corehttp JsonHandler always serves GET /health
+    corehttp = SOURCE_FILES["corehttp"].read_text()
+    if '== "/health"' not in corehttp and "path.split(\"?\")[0] == \"/health\"" not in corehttp:
         # tolerate either quote style
-        if '/health' not in pnehttp:
-            raise SystemExit("pnehttp.py missing /health handler")
+        if '/health' not in corehttp:
+            raise SystemExit("corehttp.py missing /health handler")
 
     lake = SOURCE_FILES["lake"].read_text()
     for path in ("/health", "/files", "/file", "/samples"):

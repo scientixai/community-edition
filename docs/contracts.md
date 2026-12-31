@@ -32,9 +32,9 @@ Changes to these HTTP contracts default to **backward compatible**.
 
 When a change would break existing callers, the change ships with a
 **migration note in this document** and advances the published API
-version. The migration note describes how callers move forward — for
+version. The migration note describes how callers move forward, for
 example a `/v1/...` path prefix on the affected service, or a required
-version header — so existing integrations can plan the switch.
+version header, so existing integrations can plan the switch.
 
 ## Verifying the document against the tree
 

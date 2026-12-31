@@ -45,7 +45,7 @@ curl -X POST localhost:8107/remotes -H 'Content-Type: application/json' -d '{
 
 curl -X POST localhost:8107/check   -H 'Content-Type: application/json' -d '{"remote": "sitehub"}'
 curl -X POST localhost:8107/pull    -H 'Content-Type: application/json' -d '{"remote": "sitehub", "path": "studies"}'
-curl -X POST localhost:8107/publish -H 'Content-Type: application/json' -d '{"remote": "sitehub", "path": "pne-lake"}'
+curl -X POST localhost:8107/publish -H 'Content-Type: application/json' -d '{"remote": "sitehub", "path": "antares-ce-lake"}'
 ```
 
 OAuth backends (Google Drive, OneDrive) need one browser step that a

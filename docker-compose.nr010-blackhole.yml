@@ -1,4 +1,4 @@
-# NR-010 blackhole overlay for proving no-phone-home runtime egress
+# NR-010 blackhole overlay for checking runtime with four configured domains
 #
 # This overlay maps external domains to 127.0.0.1 to verify that the CE
 # stack runs with no outbound connections to uri.etsi.org, top.scientix.ai,
@@ -10,10 +10,10 @@
 # This is a prove-only overlay. Normal users should continue using the
 # default docker-compose.yaml without this overlay.
 
-name: pne-community-edition
+name: antares-community-edition
 
 services:
-  scorpio:
+  broker:
     extra_hosts:
       - "uri.etsi.org:127.0.0.1"
       - "top.scientix.ai:127.0.0.1"

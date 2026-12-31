@@ -12,7 +12,7 @@ import datetime
 import json
 import pathlib
 
-SOURCE_SYSTEM = {"name": "pne-community-edition", "version": "0.1.2"}
+SOURCE_SYSTEM = {"name": "antares-community-edition", "version": "0.2.0"}
 
 
 def _column(name: str, label: str, data_type: str, item_group: str) -> dict:
@@ -44,8 +44,8 @@ def build_dataset_json(
     return {
         "datasetJSONCreationDateTime": now,
         "datasetJSONVersion": "1.1.0",
-        "fileOID": f"www.scientix.ai/pne-ce/{name}/{now}",
-        "originator": "PNE Community Edition",
+        "fileOID": f"www.scientix.ai/antares-ce/{name}/{now}",
+        "originator": "Scientix.ai Community Edition",
         "sourceSystem": SOURCE_SYSTEM,
         "itemGroupOID": f"IG.{name}",
         "records": len(rows),

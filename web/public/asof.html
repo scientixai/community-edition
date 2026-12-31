@@ -218,7 +218,7 @@
     Apache-2.0 · vocabulary from
     <a href="https://github.com/scientixai/the-ontology-project">The Ontology Project</a>
     · transform engine <a href="https://github.com/pharmaverse/sdtm.oak">sdtm.oak</a>
-    · broker <a href="https://github.com/ScorpioBroker/ScorpioBroker">NEC Scorpio</a> (in-memory profile)
+    · broker <a href="https://github.com/antares-intelligence-org/antares-core">Antares Core</a> (embedded SQLite)
     · architecture inspired by the AWS Garnet Framework, built without it: no SQS, no S3, no Athena, no cloud.
   </div>
 </footer>
@@ -353,7 +353,7 @@ function renderJsonld(out) {
   if (out.error) return `<div class="status-box bad">${esc(out.error)}</div>`;
   const key = keep(out), graph = out.jsonld['@graph'];
   const known = new Set(graph.map((n) => n.id));
-  let h = `<div class="muted" style="font-size:.8rem">The broker's own NGSI-LD records for everything this answer touched, as one JSON-LD graph: ${graph.length} nodes. Click any IRI to follow the link. Possible issues are <code>pne:PossibleIssue</code> nodes tied to their evidence by <code>prov:wasDerivedFrom</code>; the facts themselves are untouched.</div>`;
+  let h = `<div class="muted" style="font-size:.8rem">The broker's own NGSI-LD records for everything this answer touched, as one JSON-LD graph: ${graph.length} nodes. Click any IRI to follow the link. Possible issues are <code>antares-ce:PossibleIssue</code> nodes tied to their evidence by <code>prov:wasDerivedFrom</code>; the facts themselves are untouched.</div>`;
   h += `<div class="node"><div class="nh">@context</div><pre class="out">${esc(JSON.stringify(out.jsonld['@context'], null, 2))}</pre></div>`;
   h += `<details><summary>${Object.keys(out.termsUsed).length} terms used, each resolved to a full IRI through the @context</summary><table class="terms"><tr><th>Term</th><th>IRI</th></tr>` +
        Object.entries(out.termsUsed).map(([t, iri]) => `<tr><td>${esc(t)}</td><td>${esc(iri)}</td></tr>`).join('') + '</table></details>';

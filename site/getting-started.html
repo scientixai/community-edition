@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Install the Provenance Neural Engine Community Edition with one command, run the setup wizard, and walk a clinical study from authoring to SDTM in fifteen minutes.">
+<meta name="description" content="Install Scientix.ai Community Edition with Antares Core with one command, run the setup wizard, and walk a synthetic clinical study from authoring to SDTM.">
 <meta name="theme-color" content="#131313">
 <title>Getting started · Scientix.AI Community Edition</title>
 <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
@@ -28,47 +28,44 @@
 <main id="main"><div class="wrap doc">
 <article>
 <p class="crumbs"><a href="index.html">Community Edition</a> / Docs / Getting started</p>
-<h1>Fifteen minutes to a flowing study</h1>
+<h1>Install and walk a synthetic study</h1>
 <p class="summary">Install, open the wizard, walk six steps. Everything below runs on one machine with Docker and nothing else.</p>
 
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
-  <li><strong>Docker with Compose v2</strong> (<code>docker compose version</code>) and about 6 GB of free RAM for the containers; the broker JVM is the big consumer.
+  <li><strong>Docker with Compose v2</strong> (<code>docker compose version</code>) and about 6 GB of memory for the containers and the first image build.
     <ul style="margin-top: 0.5em;">
       <li><strong>Linux</strong>: <a href="https://docs.docker.com/engine/install/">Docker Engine</a> (Desktop optional)</li>
       <li><strong>Windows</strong>: <a href="https://docs.docker.com/desktop/install/windows-install/">Docker Desktop</a> with WSL2 backend enabled</li>
       <li><strong>macOS</strong>: <a href="https://docs.docker.com/desktop/install/mac-install/">Docker Desktop</a></li>
     </ul>
   </li>
-  <li><strong>Apple Silicon</strong>: Enable "Use Rosetta for x86_64/amd64 emulation" in Docker Desktop settings (the broker image is amd64-only).</li>
+  <li><strong>Apple Silicon</strong>: Antares Core builds natively for arm64. The first build compiles the broker from source.</li>
   <li><strong>Windows</strong>: Ensure WSL2 is enabled and Docker Desktop uses the WSL2 backend (default on recent installs).</li>
   <li><strong>No cloud account and no API keys</strong>. Optionally an <code>ANTHROPIC_API_KEY</code> upgrades the AI step from the offline stub to a real model.</li>
 </ul>
 
 <h2 id="install">Install</h2>
-<p>Pick any of the three:</p>
+<p>Pick either option:</p>
 <pre><code><span class="c"># one-liner</span>
 curl -fsSL https://raw.githubusercontent.com/scientixai/community-edition/main/install.sh | sh
 
-<span class="c"># npx flavor</span>
-npx pne-community-edition
-
 <span class="c"># or plain git</span>
 git clone https://github.com/scientixai/community-edition
-cd community-edition &amp;&amp; docker compose up -d</code></pre>
-<p>All three end the same way: prebuilt images pulled where available, stack up, broker health-checked. Confirm the punchline yourself:</p>
-<pre><code>docker compose logs scorpio | grep in-memory
-<span class="c"># ... Profile in-memory activated.</span></code></pre>
-<p>Every broker service in one JVM, in-process messaging, no external message bus, no cloud.</p>
+cd community-edition &amp;&amp; docker compose up -d --build</code></pre>
+<p>Both end the same way: images pulled or built, stack up, broker health-checked. Confirm the broker is ready:</p>
+<pre><code>curl -s http://127.0.0.1:1026/health
+<span class="c"># ... "status": "UP", "broker": "antares-core" ...</span></code></pre>
+<p>Antares Core runs as a single process with embedded SQLite storage, no external message bus, and no cloud.</p>
 
 <h3 id="ports">Handling busy ports</h3>
-<p>The runtime uses ports <strong>9090</strong> (broker), <strong>8080</strong> (web), and <strong>8101–8107</strong> (pipeline services).</p>
-<p>If <strong>only 9090 or 8080 are busy</strong>, use the local overlay:</p>
+<p>The runtime uses ports <strong>1026</strong> (broker), <strong>8080</strong> (web), and <strong>8101 to 8107</strong> (pipeline services).</p>
+<p>If <strong>only 1026 or 8080 are busy</strong>, use the local overlay:</p>
 <pre><code>docker compose -f docker-compose.yaml -f docker-compose.local-run.yaml up -d
 <span class="c"># Remaps: broker → 19091, web → 18080</span></code></pre>
-<p>If <strong>the entire range is busy</strong> (including 18080, 19091, and 8101–8107), use the full-port example:</p>
+<p>If <strong>the entire range is busy</strong> (including 18080, 19091, and 8101 to 8107), use the full-port example:</p>
 <pre><code>docker compose -f docker-compose.yaml -f docker-compose.busy-ports.example.yaml up -d
-<span class="c"># Remaps: broker → 19092, web → 18081, services → 18101–18107</span></code></pre>
+<span class="c"># Remaps: broker → 19092, web → 18081, services → 18101 to 18107</span></code></pre>
 <p>Overlays remap host-side ports only; container internals stay unchanged. When using an overlay, substitute the remapped ports in all <code>localhost</code> URLs (browser and curl). For concurrent projects, add <code>-p &lt;unique-name&gt;</code> to run multiple stacks.</p>
 
 <h2 id="first-run">First run</h2>
@@ -97,10 +94,10 @@ python3 infra/scripts/ask.py --participant 204 --site 123 --protocol 3.0</code><
 
 <h2 id="troubleshooting">Troubleshooting</h2>
 <ul>
-  <li><strong>Broker never healthy</strong>: <code>docker compose logs scorpio</code>; on Apple Silicon without Rosetta the JVM can crash-loop.</li>
+  <li><strong>Broker never healthy</strong>: <code>docker compose logs broker</code>.</li>
   <li><strong>Corporate proxy with TLS inspection</strong>: drop your proxy CA certificates into <code>pipeline/transform/build-support/ca/</code> and <code>lake/build-support/ca/</code> before building locally.</li>
-  <li><strong>Ports</strong>: Standard ports (8080, 8101–8107, 9090) must be free, or use a port overlay (see <a href="#ports">Handling busy ports</a> above). Edit or create custom overlay files for other mappings.</li>
-  <li><strong>install.sh with overlays</strong>: Set <code>SCORPIO_HOST_PORT=19091</code> or <code>BROKER_HEALTH_URL=http://localhost:19091/q/health</code> when running install.sh with custom port mappings.</li>
+  <li><strong>Ports</strong>: Standard ports (8080, 8101 to 8107, 1026) must be free, or use a port overlay (see <a href="#ports">Handling busy ports</a> above). Edit or create custom overlay files for other mappings.</li>
+  <li><strong>install.sh with overlays</strong>: Set <code>ANTARES_CE_BROKER_PORT=19091</code> or <code>BROKER_HEALTH_URL=http://localhost:19091/health</code> when running install.sh with custom port mappings.</li>
 </ul>
 <nav class="doc-nav" aria-label="Pages"><a class="next" href="architecture.html"><small>Next</small>Architecture</a></nav>
 </article>
@@ -127,7 +124,7 @@ python3 infra/scripts/ask.py --participant 204 --site 123 --protocol 3.0</code><
         <a href="https://scientix.ai/">Sponsored by ScientixAI</a></div>
     </nav>
   </div>
-  <p class="legal">Provenance Neural Engine&trade; Community Edition. Copyright 2026 Scientix.AI. Code under Apache-2.0. "Provenance Neural Engine" and "PNE" are trademarks of Scientix.AI; the Apache license grants no trademark rights.</p>
+  <p class="legal">Scientix.ai Community Edition with Antares Core. Copyright 2026 Scientix.ai. Code under Apache-2.0. Antares Core is a trademark of Scientix.ai; the Apache license grants no trademark rights.</p>
 </div></footer>
 <script src="site.js"></script>
 </body>

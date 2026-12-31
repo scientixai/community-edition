@@ -1,4 +1,4 @@
-# Lake Write Contract
+# Lake write contract
 
 The lake service owns all writes to the lake data directory. Other services write through the lake's HTTP API, not by direct filesystem access.
 
@@ -84,18 +84,18 @@ Execute a DuckDB SQL query over lake files.
 }
 ```
 
-## Usage Examples
+## Usage examples
 
 ### From Python (pipeline services)
 
 ```python
-import pnehttp
+import corehttp
 
-LAKE_URL = os.environ.get("PNE_LAKE_URL", "http://lake:8105")
+LAKE_URL = os.environ.get("ANTARES_CE_LAKE_URL", "http://lake:8105")
 
 def lake_write(rel_path: str, content) -> dict:
     """Write content to the lake via the write API."""
-    status, body = pnehttp.request(
+    status, body = corehttp.request(
         "POST",
         f"{LAKE_URL}/objects",
         body={"path": rel_path, "content": content},
@@ -129,7 +129,7 @@ curl "http://localhost:8080/lake/file?path=test/example.json"
 curl http://localhost:8080/lake/files
 ```
 
-## Design Rationale
+## Design rationale
 
 ### Why a write API?
 
@@ -151,7 +151,7 @@ The lake write contract separates capability from authority:
 
 The write API enforces this separation. Services that produce data call `POST /objects`; the lake validates the path, creates parent directories, and writes atomically. Path validation prevents directory traversal attacks.
 
-## Volume Mounts (Proof of Ownership)
+## Volume mounts (proof of ownership)
 
 The `docker-compose.yaml` mounts prove this contract:
 
@@ -164,17 +164,17 @@ lake:
 # Producers have NO mount; they call the HTTP API
 projection:
   environment:
-    PNE_LAKE_URL: http://lake:8105
+    ANTARES_CE_LAKE_URL: http://lake:8105
   # no volumes
 
 transform:
   environment:
-    PNE_LAKE_URL: http://lake:8105
+    ANTARES_CE_LAKE_URL: http://lake:8105
   # no volumes
 
 bridge:
   environment:
-    PNE_LAKE_URL: http://lake:8105
+    ANTARES_CE_LAKE_URL: http://lake:8105
   # no volumes
 ```
 

@@ -3,7 +3,7 @@
 # HTTPS): builds offline, runs keyless in stub mode.
 FROM python:3.12-slim
 WORKDIR /app
-COPY pipeline/lib/pnehttp.py /app/lib/
+COPY pipeline/lib/corehttp.py pipeline/lib/antares-ce-context.jsonld /app/lib/
 COPY adaptive/server.py /app/
 COPY adaptive/allowed.json /app/
 ENV PYTHONPATH=/app/lib

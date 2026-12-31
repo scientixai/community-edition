@@ -16,15 +16,15 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "pipeline" / "lib"))
 import loader  # noqa: E402
-import pnehttp  # noqa: E402
+import corehttp  # noqa: E402
 
 
 def main() -> int:
     if len(sys.argv) != 2:
         print(__doc__)
         return 2
-    if not pnehttp.wait_for_broker(60):
-        print(f"Broker not reachable at {pnehttp.BROKER_URL}. Is the stack up?")
+    if not corehttp.wait_for_broker(60):
+        print(f"Broker not reachable at {corehttp.BROKER_URL}. Is the stack up?")
         return 1
     loader.load(pathlib.Path(sys.argv[1]))
     return 0

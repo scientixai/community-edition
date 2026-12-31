@@ -1,6 +1,6 @@
 # Getting started
 
-Fifteen minutes from clone to a clinical study flowing end to end.
+Install and walk a synthetic clinical study end to end. Initial build time varies with hardware and dependency downloads.
 
 ## 1. Prerequisites (2 minutes)
 
@@ -10,12 +10,12 @@ Fifteen minutes from clone to a clinical study flowing end to end.
   - **Linux**: [Docker Engine](https://docs.docker.com/engine/install/) (no Desktop required)
   - **Windows**: [Docker Desktop](https://docs.docker.com/desktop/install/windows-install/) with WSL2 backend enabled
   - **macOS**: [Docker Desktop](https://docs.docker.com/desktop/install/mac-install/)
-- **6 GB of free RAM** for the containers; the broker JVM is the big one.
+- **6 GB of free RAM** for the containers and the first image build.
 - **No cloud account, no API keys required**. Optionally, an `ANTHROPIC_API_KEY` makes step 7 use a real model instead of the offline stub.
 
 ### Platform-specific notes
 
-- **Apple Silicon**: The Scorpio broker image is amd64-only. In Docker Desktop settings, enable "Use Rosetta for x86_64/amd64 emulation" for best performance.
+- **Apple Silicon**: Antares Core builds natively for arm64. The first build compiles the broker from source and takes longer than later starts.
 - **Windows**: Ensure WSL2 is enabled and Docker Desktop uses the WSL2 backend (default on recent installs). The stack runs inside WSL2.
 - **Linux**: Docker Engine works directly; Desktop is optional.
 
@@ -27,50 +27,46 @@ Any of these is equivalent:
 # one-liner installer (checks Docker, fetches the release, starts, waits)
 curl -fsSL https://raw.githubusercontent.com/scientixai/community-edition/main/install.sh | sh
 
-# npx flavor of the same
-npx pne-community-edition
-
 # or from a clone
-docker compose up -d
+docker compose up -d --build
 ```
+
+The installer places the release in `./antares-community-edition`. In that directory or in a clone, use `./scripts/ce.sh up|down|demo|status|logs` to manage the stack.
 
 ### Handling busy ports
 
-The runtime uses ports **9090** (broker), **8080** (web), and **8101–8107** (pipeline services).
+The runtime uses ports **1026** (broker), **8080** (web), and **8101 to 8107** (pipeline services).
 
-**If only ports `9090` or `8080` are busy**, use the local overlay (Scorpio on `19091`, web on `18080`):
+**If only ports `1026` or `8080` are busy**, use the local overlay (Antares Core on `19091`, web on `18080`):
 
 ```sh
 docker compose -f docker-compose.yaml -f docker-compose.local-run.yaml up -d
 ```
 
-**If the entire range is busy** (including `18080`, `19091`, and `8101–8107`), use a full-port overlay. An example is provided:
+**If the entire range is busy** (including `18080`, `19091`, and `8101 to 8107`), use a full-port overlay. An example is provided:
 
 ```sh
 docker compose -f docker-compose.yaml -f docker-compose.busy-ports.example.yaml up -d
 ```
 
-The example remaps to `19092` (broker), `18081` (web), and `18101–18107` (services). Copy and adjust `docker-compose.busy-ports.example.yaml` for custom mappings.
+The example remaps to `19092` (broker), `18081` (web), and `18101 to 18107` (services). Copy and adjust `docker-compose.busy-ports.example.yaml` for custom mappings.
 
 ### Port overlay notes
 
 - Overlays remap **host-side ports only**. Internal container ports and service-to-service URLs remain unchanged.
-- When using an overlay, substitute the remapped ports in all `localhost` URLs throughout this guide (e.g., `19091` for `9090`, `18080` for `8080`).
+- When using an overlay, substitute the remapped ports in all `localhost` URLs throughout this guide (e.g., `19091` for `1026`, `18080` for `8080`).
 - For concurrent projects on the same machine, use `docker compose -p <unique-name>` to run multiple stacks with the same port mappings.
 
 ### Starting and waiting
 
-Releases ship prebuilt images, so nothing compiles on install. Building from a clone instead, the first build downloads the broker image and installs sdtm.oak from CRAN inside the transform image. Wait for the broker:
+The installer pulls available images and builds any that are missing. The first local build compiles Antares Core and installs sdtm.oak from CRAN inside the transform image. Wait for the broker:
 
 ```sh
-curl -s http://localhost:9090/q/health
-# or with an overlay: curl -s http://localhost:${SCORPIO_HOST_PORT}/q/health
-docker compose logs scorpio | grep "in-memory"
-# ... Profile in-memory activated.
+curl -s http://127.0.0.1:1026/health
+# or with a custom port: curl -s http://127.0.0.1:${ANTARES_CE_BROKER_PORT}/health
 ```
 
-That log line is the whole point: every broker service in one JVM,
-in-process messaging, no external message bus, no cloud.
+The broker is ready when the response contains `"status": "UP"`. Antares Core is a single process with embedded SQLite storage, no external message bus, and no cloud dependency.
 
 Behind a TLS-inspecting corporate proxy, builds that need the network
 (transform, lake) will fail TLS verification. Drop your proxy's CA
@@ -91,8 +87,8 @@ overlay) and click through steps 1 to 6, or run `./infra/scripts/demo.sh`
 for the terminal version. What follows is the same flow by hand, so you
 can see every request.
 
-**Note**: Examples below use the default ports (`9090` for Scorpio, `8080`
-for web). If you started with the overlay, substitute `19091` for `9090`
+**Note**: Examples below use the default ports (`1026` for Antares Core, `8080`
+for web). If you started with the overlay, substitute `19091` for `1026`
 and `18080` for `8080` in all `localhost` URLs.
 
 ### Author the study (1 minute)
@@ -106,15 +102,14 @@ NGSI-LD entities in the broker, typed with the T.O.P. cr-domain
 vocabulary. Read one back, compacted with the same context:
 
 ```sh
-curl -s "http://localhost:9090/ngsi-ld/v1/entities/urn:ngsi-ld:Study:CARDIO-118" \
+curl -s "http://localhost:8080/api/broker/ngsi-ld/v1/entities/urn:ngsi-ld:Study:CARDIO-118" \
+  -H 'Accept: application/json'
+
+# or directly from the broker, from the repository root
+curl -s "http://127.0.0.1:1026/ngsi-ld/v1/entities/urn:ngsi-ld:Study:CARDIO-118" \
   -H 'Accept: application/json' \
-  -H 'Link: <http://web:8080/context/pne-context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"'
+  -H "$(python3 infra/scripts/context-link.py http://127.0.0.1:1026)"
 ```
-
-(The context URL says `web:8080` because the broker resolves it inside
-the compose network.)
-
-**Note**: Fetching a Study entity by its full entity id (as above) works reliably after USDM load. Listing with `?type=Study` may return empty results depending on broker IRI and context handling; prefer direct id-based fetch for verification.
 
 ### Project the design (30 seconds)
 
@@ -130,14 +125,11 @@ state. Standards are views, not the stored model.
 ### Record execution data and watch the pipeline fire (2 minutes)
 
 ```sh
-curl -X POST "http://localhost:9090/ngsi-ld/v1/entityOperations/upsert?options=update" \
-  -H 'Content-Type: application/ld+json' \
-  --data-binary @infra/seed/enrollment-batch.json
-
-curl -X POST "http://localhost:9090/ngsi-ld/v1/entityOperations/upsert?options=update" \
-  -H 'Content-Type: application/ld+json' \
-  --data-binary @infra/seed/visit-batch-baseline.json
+python3 pipeline/lib/seed_helper.py infra/seed/enrollment-batch.json
+python3 pipeline/lib/seed_helper.py infra/seed/visit-batch-baseline.json
 ```
+
+The seed loader sends each batch to `POST /ngsi-ld/v1/entityOperations/upsert?options=update` with the JSON-LD context included inline.
 
 Nothing here talks to the pipeline. The broker does: the registered
 NGSI-LD subscription POSTs a notification to the listener, which runs
@@ -198,7 +190,7 @@ curl -X POST http://localhost:8106/commit -H 'Content-Type: application/json' -d
 
 # Enable execution and commit
 docker compose stop adaptive
-PNE_ADAPTIVE_EXECUTE=true docker compose up -d adaptive
+ANTARES_CE_ADAPTIVE_EXECUTE=true docker compose up -d adaptive
 
 curl -X POST http://localhost:8106/commit -H 'Content-Type: application/json' -d '{
   "proposalId": "'$PROPOSAL_ID'",
@@ -236,7 +228,7 @@ python3 infra/scripts/ask.py --participant 207 --site 123 --protocol 3.0
 The browser version is step 7 of the walkthrough, `http://localhost:8080/asof.html`:
 ask in plain language ("show me 204", "show me 207", "compare 204 and 201").
 With `ANTHROPIC_API_KEY` set, Claude answers using only the engine's tools
-(model `PNE_ASK_MODEL`, default `claude-opus-5-5`); without it, an offline parser
+(model `ANTARES_CE_ASK_MODEL`, default `claude-opus-5-5`); without it, an offline parser
 handles the same question shapes. Every stop opens to the JSON behind it and the
 broker records it cites, and every answer projects to SDTM-shaped domains
 (`--sdtm`) or a FHIR R4 Bundle (`--fhir`).
@@ -245,7 +237,7 @@ the protocol, consent, delegation, training, certification, calibration, and
 cold chain in effect when it happened, and cites each fact's source system and
 `observedAt`. Edit a source row and reload, and the answer changes.
 
-## 4. Reset
+## 5. Reset
 
 ```sh
 docker compose down -v && rm -rf lake/data/* && docker compose up -d
@@ -253,18 +245,17 @@ docker compose down -v && rm -rf lake/data/* && docker compose up -d
 
 ## Troubleshooting
 
-- **Broker never healthy**: `docker compose logs scorpio`. On Apple
-  Silicon without Rosetta the JVM can crash-loop under QEMU.
+- **Broker never healthy**: `docker compose logs broker`.
 - **Notifications not arriving**: `curl http://localhost:8103/subscription`
   shows the subscription as the broker sees it; `docker compose logs
   subscriptions` shows registration and deliveries.
 - **Transform errors**: `curl http://localhost:8104/status` shows the
   last run; `docker compose logs transform` includes the R output.
-- **Port conflicts**: Scorpio (9090) and web (8080) must be free. Use
+- **Port conflicts**: Antares Core (1026) and web (8080) must be free. Use
   `docker-compose.local-run.yaml` as shown in step 2 to remap to 19091/18080,
   or `docker-compose.busy-ports.example.yaml` for a full-range overlay if all
   standard ports are busy. Edit or create custom overlay files for other mappings.
 - **install.sh with overlays**: The installer health-checks the default broker
-  port (9090) unless overridden. For custom port mappings, set
-  `SCORPIO_HOST_PORT=19091` (or your chosen port) or
-  `BROKER_HEALTH_URL=http://localhost:19091/q/health` when running install.sh.
+  port (1026) unless overridden. For custom port mappings, set
+  `ANTARES_CE_BROKER_PORT=19091` (or your chosen port) or
+  `BROKER_HEALTH_URL=http://localhost:19091/health` when running install.sh.
