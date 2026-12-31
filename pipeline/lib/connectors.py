@@ -107,9 +107,9 @@ def protocol_authoring(src: pathlib.Path, ids: Ids) -> list[dict]:
             {"id": study, "type": "Study", "studyId": doc["study"], "studyPhase": doc["phase"],
              "sponsoredBy": rel(sponsor), "hasProtocolVersion": rel(pv)},
             {"id": pv, "type": "ProtocolVersion", "name": f"{doc['study']} protocol v{v['version']}",
-             "effectiveFrom": v["approved"], "pne:icfVersion": v["icfVersion"],
-             "pne:pkTubeSpec": v["pkDraw"]["tubes"], "pne:spinSpec": v["pkDraw"]["spin"],
-             "pne:shipTempMinC": v["shipping"]["tempMinC"], "pne:shipTempMaxC": v["shipping"]["tempMaxC"]},
+             "effectiveFrom": v["approved"], "antares-ce:icfVersion": v["icfVersion"],
+             "antares-ce:pkTubeSpec": v["pkDraw"]["tubes"], "antares-ce:spinSpec": v["pkDraw"]["spin"],
+             "antares-ce:shipTempMinC": v["shipping"]["tempMinC"], "antares-ce:shipTempMaxC": v["shipping"]["tempMaxC"]},
         ]})
     return events
 
@@ -132,7 +132,7 @@ def ctms(src: pathlib.Path, ids: Ids) -> list[dict]:
         events.append({"at": ts(first[r["site_number"]]), "system": "CTMS",
                        "note": f"Staff roster: {r['name']}", "entities": [
             {"id": ids.person(f"site-{r['site_number']}", r["name"]), "type": "Person", "name": r["name"],
-             "pne:role": r["role"], "atSite": rel(ids.site(r["site_number"]))}]})
+             "antares-ce:role": r["role"], "atSite": rel(ids.site(r["site_number"]))}]})
     return events
 
 
@@ -153,7 +153,7 @@ def etmf(src: pathlib.Path, ids: Ids) -> list[dict]:
         org = f"site-{num}"
         tasks = [t.strip() for t in r["delegated_tasks"].split(";")]
         ent = {"id": f"{URN}Delegation:{ids.study}-{slug(org)}-{slug(r['staff_name'])}", "type": "Delegation",
-               "name": r["delegated_tasks"], "pne:tasks": tasks,
+               "name": r["delegated_tasks"], "antares-ce:tasks": tasks,
                "delegate": rel(ids.person(org, r["staff_name"])),
                "delegator": rel(ids.person(org, pi_of[num])),
                "atSite": rel(ids.site(num)), "effectiveFrom": r["start_date"]}
@@ -172,7 +172,7 @@ def lms(src: pathlib.Path, ids: Ids) -> list[dict]:
         staff = by_lms[r["lms_user"]]
         person = ids.person(f"site-{staff['site_number']}", staff["name"])
         ent = {"id": f"{URN}Credential:{ids.study}-{r['lms_user']}-{slug(r['course'])}", "type": "Credential",
-               "name": r["course"], "pne:kind": r["kind"], "credentialOf": rel(person),
+               "name": r["course"], "antares-ce:kind": r["kind"], "credentialOf": rel(person),
                "effectiveFrom": r["completed_on"]}
         if r["protocol_version"]:
             ent["ofProtocolVersion"] = rel(ids.protocol(r["protocol_version"]))
@@ -186,14 +186,14 @@ def lms(src: pathlib.Path, ids: Ids) -> list[dict]:
 def cmms(src: pathlib.Path, ids: Ids) -> list[dict]:
     events = []
     for r in read_csv(src / "cmms_equipment_calibration.csv"):
-        dev = f"{URN}pne:Device:{ids.study}-{slug(r['equipment_id'])}"
+        dev = f"{URN}antares-ce:Device:{ids.study}-{slug(r['equipment_id'])}"
         events.append({"at": ts(r["calibrated_on"]), "system": "CMMS",
                        "note": f"{r['equipment_id']} calibrated", "entities": [
-            {"id": dev, "type": "pne:Device", "name": f"{r['model']}, S/N {r['serial']}",
+            {"id": dev, "type": "antares-ce:Device", "name": f"{r['model']}, S/N {r['serial']}",
              "atSite": rel(ids.site(r["site_number"]))},
             {"id": f"{URN}Credential:{ids.study}-{slug(r['equipment_id'])}-cal-{r['calibrated_on']}",
              "type": "Credential", "name": f"Calibration {r['calibrated_on']} (next due {r['next_due']})",
-             "pne:kind": "calibration", "credentialOf": rel(dev),
+             "antares-ce:kind": "calibration", "credentialOf": rel(dev),
              "effectiveFrom": r["calibrated_on"], "effectiveTo": r["next_due"]},
         ]})
     return events
@@ -236,29 +236,29 @@ def edc(src: pathlib.Path, ids: Ids) -> list[dict]:
         kit = item["KIT_ID"]
         spec = ids.specimen(kit)
         step = f"{URN}ActivityOccurrence:{ids.study}-{slug(kit)}-"
-        dev = f"{URN}pne:Device:{ids.study}-{slug(item['CENTRIFUGE'])}"
+        dev = f"{URN}antares-ce:Device:{ids.study}-{slug(item['CENTRIFUGE'])}"
         t_draw, t_proc, t_pack = ts(item["COLLECTED_AT"]), ts(item["PROCESSED_AT"]), ts(item["PACKAGED_AT"])
         events.append({"at": t_draw, "system": "EDC",
                        "note": f"Subject {int(num)} {vis}: PK draw by {item['COLLECTED_BY']}", "entities": [
             {"id": visit, "type": "VisitOccurrence", "visitName": vis, "forParticipant": rel(pid),
              "atStudySite": rel(ids.site(site)), "actualStartDate": t_draw, "visitStatus": "COMPLETED"},
-            {"id": spec, "type": "Specimen", "name": f"PK draw, {vis}", "pne:kitId": kit,
+            {"id": spec, "type": "Specimen", "name": f"PK draw, {vis}", "antares-ce:kitId": kit,
              "collectedFrom": rel(pid), "performedInVisit": rel(visit), "specimenCollectedAt": t_draw,
-             "pne:tubesCollected": item["TUBES"]},
+             "antares-ce:tubesCollected": item["TUBES"]},
             {"id": step + "collect", "type": "ActivityOccurrence", "name": "Sample collected",
-             "pne:task": "specimen collection", "performedInVisit": rel(visit), "pne:specimen": rel(spec),
-             "performedBy": rel(ids.person(org, item["COLLECTED_BY"])), "pne:tubesCollected": item["TUBES"]},
+             "antares-ce:task": "specimen collection", "performedInVisit": rel(visit), "antares-ce:specimen": rel(spec),
+             "performedBy": rel(ids.person(org, item["COLLECTED_BY"])), "antares-ce:tubesCollected": item["TUBES"]},
         ]})
         events.append({"at": t_proc, "system": "EDC", "note": f"Subject {int(num)} {vis}: sample processed",
                        "entities": [
             {"id": step + "process", "type": "ActivityOccurrence", "name": "Sample processed",
-             "pne:task": "specimen processing", "performedInVisit": rel(visit), "pne:specimen": rel(spec),
+             "antares-ce:task": "specimen processing", "performedInVisit": rel(visit), "antares-ce:specimen": rel(spec),
              "performedBy": rel(ids.person(org, item["COLLECTED_BY"])), "prov:used": rel(dev),
-             "pne:spin": item["SPIN"]}]})
+             "antares-ce:spin": item["SPIN"]}]})
         events.append({"at": t_pack, "system": "EDC", "note": f"Subject {int(num)} {vis}: sample packaged",
                        "entities": [
             {"id": step + "package", "type": "ActivityOccurrence", "name": "Sample packaged",
-             "pne:task": "specimen packaging", "performedInVisit": rel(visit), "pne:specimen": rel(spec),
+             "antares-ce:task": "specimen packaging", "performedInVisit": rel(visit), "antares-ce:specimen": rel(spec),
              "performedBy": rel(ids.person(org, item["PACKAGED_BY"]))}]})
     return events
 
@@ -275,12 +275,12 @@ def courier(src: pathlib.Path, ids: Ids) -> list[dict]:
         events.append({"at": ts(r["delivered_at"]), "system": "Courier",
                        "note": f"{r['airway_bill']} delivered", "entities": [
             {"id": ship, "type": "CustodyEvent", "name": f"Cold-chain transit {r['airway_bill']}",
-             "pne:task": "cold-chain transit", "pne:kitId": r["kit_id"], "pne:logger": r["logger_id"],
-             "pne:pickedUpAt": ts(r["picked_up_at"]), "pne:deliveredAt": ts(r["delivered_at"]),
-             "pne:custodyTrace": r["custody_trace"], "pne:specimen": rel(spec),
+             "antares-ce:task": "cold-chain transit", "antares-ce:kitId": r["kit_id"], "antares-ce:logger": r["logger_id"],
+             "antares-ce:pickedUpAt": ts(r["picked_up_at"]), "antares-ce:deliveredAt": ts(r["delivered_at"]),
+             "antares-ce:custodyTrace": r["custody_trace"], "antares-ce:specimen": rel(spec),
              "performedInVisit": rel(ids.visit(site, num, vis))},
             {"id": spec, "type": "Specimen", "hasCustodyEvent": rel(ship)}],
-            "series": {"id": ship, "type": "CustodyEvent", "attr": "pne:temperatureC",
+            "series": {"id": ship, "type": "CustodyEvent", "attr": "antares-ce:temperatureC",
                        "points": readings[r["logger_id"]]}})
     return events
 
@@ -291,9 +291,9 @@ def lims(src: pathlib.Path, ids: Ids) -> list[dict]:
     for r in read_csv(src / "lims_analyst_certifications.csv"):
         events.append({"at": ts(r["valid_from"]), "system": "LIMS", "note": f"{r['analyst']} certified",
                        "entities": [
-            {"id": ids.person(lab, r["analyst"]), "type": "Person", "name": r["analyst"], "pne:role": "Lab analyst"},
+            {"id": ids.person(lab, r["analyst"]), "type": "Person", "name": r["analyst"], "antares-ce:role": "Lab analyst"},
             {"id": f"{URN}Credential:{ids.study}-{slug(lab)}-{slug(r['analyst'])}-{slug(r['certification'])}",
-             "type": "Credential", "name": r["certification"], "pne:kind": "analyst",
+             "type": "Credential", "name": r["certification"], "antares-ce:kind": "analyst",
              "credentialOf": rel(ids.person(lab, r["analyst"])),
              "effectiveFrom": r["valid_from"], "effectiveTo": r["valid_to"]}]})
     for r in read_csv(src / "lims_results.csv"):
@@ -308,24 +308,24 @@ def lims(src: pathlib.Path, ids: Ids) -> list[dict]:
                        "note": f"{r['accession']} received", "entities": [
             {"id": spec, "type": "Specimen", "specimenReceivedAt": ts(r["received_at"])},
             {"id": step + "receive", "type": "ActivityOccurrence", "name": "Lab received",
-             "pne:task": "specimen receipt", "performedInVisit": rel(visit), "pne:specimen": rel(spec),
-             "performedBy": rel(analyst), "pne:accession": r["accession"],
-             "pne:receiptTempC": float(r["receipt_temp_c"]), "pne:vialsReceived": int(r["vials_received"])}]})
+             "antares-ce:task": "specimen receipt", "performedInVisit": rel(visit), "antares-ce:specimen": rel(spec),
+             "performedBy": rel(analyst), "antares-ce:accession": r["accession"],
+             "antares-ce:receiptTempC": float(r["receipt_temp_c"]), "antares-ce:vialsReceived": int(r["vials_received"])}]})
         events.append({"at": ts(r["analyzed_at"]), "system": "LIMS",
                        "note": f"{r['accession']} analyzed", "entities": [
-            {"id": result, "type": "AssayResult", "name": r["test"], "pne:task": "assay",
+            {"id": result, "type": "AssayResult", "name": r["test"], "antares-ce:task": "assay",
              "yieldsResult": rel(spec), "performedInVisit": rel(visit), "performedBy": rel(analyst),
              "analysisMethod": r["method"], "analysisCompletedAt": ts(r["analyzed_at"])}]})
         events.append({"at": ts(r["reported_at"]), "system": "LIMS",
                        "note": f"{r['accession']} reported", "entities": [
-            {"id": result, "type": "AssayResult", "pne:result": float(r["result"]), "pne:units": r["units"],
+            {"id": result, "type": "AssayResult", "antares-ce:result": float(r["result"]), "antares-ce:units": r["units"],
              "referenceRangeLow": float(r["ref_low"]), "referenceRangeHigh": float(r["ref_high"]),
              "reportGeneratedAt": ts(r["reported_at"])}]})
         events.append({"at": ts(r["reviewed_at"]), "system": "LIMS",
                        "note": f"{r['accession']} medically reviewed", "entities": [
-            {"id": reviewer, "type": "Person", "name": r["reviewed_by"], "pne:role": "Medical reviewer"},
+            {"id": reviewer, "type": "Person", "name": r["reviewed_by"], "antares-ce:role": "Medical reviewer"},
             {"id": step + "review", "type": "ActivityOccurrence", "name": "Lab results reviewed",
-             "pne:task": "medical review", "performedInVisit": rel(visit), "reviewsResult": rel(result),
+             "antares-ce:task": "medical review", "performedInVisit": rel(visit), "reviewsResult": rel(result),
              "performedBy": rel(reviewer), "reviewStatus": r["review_status"]}]})
     return events
 

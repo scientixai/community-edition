@@ -188,8 +188,9 @@
       "@type": "@id"
     },
     "anchorDate": "cr:anchorDate",
+    "antares-ce": "https://top.scientix.ai/antares-ce/v1#",
     "armCode": "cr:armCode",
-    "armName": "pne:armName",
+    "armName": "antares-ce:armName",
     "asSubject": {
       "@id": "cr:asSubject",
       "@type": "@id"
@@ -359,9 +360,9 @@
     },
     "ctcaeVersion": "cr:ctcaeVersion",
     "cx": "https://top.scientix.ai/crosswalk/v1#",
-    "dataLoader": "pne:dataLoader",
+    "dataLoader": "antares-ce:dataLoader",
     "dataQueryRate": "cr:dataQueryRate",
-    "dataSource": "pne:dataSource",
+    "dataSource": "antares-ce:dataSource",
     "daysToQueryResolution": "cr:daysToQueryResolution",
     "decidesStudy": {
       "@id": "cr:decidesStudy",
@@ -437,7 +438,7 @@
       "@id": "cr:endpointEstimand",
       "@type": "@id"
     },
-    "endpointText": "pne:endpointText",
+    "endpointText": "antares-ce:endpointText",
     "endpointTimepoint": {
       "@id": "cr:endpointTimepoint",
       "@type": "@id"
@@ -680,11 +681,11 @@
       "@type": "@id"
     },
     "lawfulBasisDescription": "cr:lawfulBasisDescription",
+    "loadedAt": "antares-ce:loadedAt",
     "locatedAt": {
       "@id": "hcls:locatedAt",
       "@type": "@id"
     },
-    "loadedAt": "pne:loadedAt",
     "lockType": "cr:lockType",
     "locksStudy": {
       "@id": "cr:locksStudy",
@@ -818,7 +819,6 @@
     },
     "plannedEnrollment": "cr:plannedEnrollment",
     "plannedStudyDay": "cr:plannedStudyDay",
-    "pne": "https://top.scientix.ai/pne-ce/v1#",
     "precededByAct": {
       "@id": "cr:precededByAct",
       "@type": "@id"
@@ -1027,8 +1027,8 @@
     },
     "streamStatus": "cr:streamStatus",
     "studyId": "cr:studyId",
-    "studyPhase": "pne:studyPhase",
-    "studyTitle": "pne:studyTitle",
+    "studyPhase": "antares-ce:studyPhase",
+    "studyTitle": "antares-ce:studyTitle",
     "subjectId": {
       "@id": "cx:subjectId",
       "@type": "@id"

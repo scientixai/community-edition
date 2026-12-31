@@ -17,7 +17,7 @@
         ],
         "studyPhase": "PHASE_2",
         "organizations": [
-          { "id": "sponsor", "name": "Scientix Demo Sponsor", "type": "SPONSOR" }
+          { "id": "sponsor", "name": "ScientixAI Demo Sponsor", "type": "SPONSOR" }
         ],
         "studyDesigns": [
           {

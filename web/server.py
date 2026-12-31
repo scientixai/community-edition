@@ -1,7 +1,7 @@
 """Walkthrough UI server.
 
-Serves the static walkthrough page, the JSON-LD context the broker
-dereferences, and a same-origin /api proxy to every service in the stack
+Serves the static walkthrough page, the JSON-LD context document,
+and a same-origin /api proxy to every service in the stack
 so the browser needs no CORS configuration. Standard library only.
 """
 
@@ -19,10 +19,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 _HERE = pathlib.Path(__file__).resolve().parent
 for _cand in (_HERE, _HERE / "lib", _HERE.parent / "pipeline" / "lib"):
-    if (_cand / "pnehttp.py").is_file():
+    if (_cand / "corehttp.py").is_file():
         sys.path.insert(0, str(_cand))
         break
-import pnehttp
+import corehttp
 import ask_nl
 import asof
 import loader
@@ -44,14 +44,14 @@ ALLOWED_SEED_BATCHES = frozenset(
 )
 
 UPSTREAMS = {
-    "broker": os.environ.get("PNE_BROKER_URL", "http://scorpio:9090"),
-    "usdm": os.environ.get("PNE_USDM_URL", "http://usdm:8101"),
-    "projection": os.environ.get("PNE_PROJECTION_URL", "http://projection:8102"),
-    "subscriptions": os.environ.get("PNE_SUBSCRIPTIONS_URL", "http://subscriptions:8103"),
-    "transform": os.environ.get("PNE_TRANSFORM_URL", "http://transform:8104"),
-    "lake": os.environ.get("PNE_LAKE_URL", "http://lake:8105"),
-    "adaptive": os.environ.get("PNE_ADAPTIVE_URL", "http://adaptive:8106"),
-    "bridge": os.environ.get("PNE_BRIDGE_URL", "http://bridge:8107"),
+    "broker": os.environ.get("ANTARES_CE_BROKER_URL", "http://broker:1026"),
+    "usdm": os.environ.get("ANTARES_CE_USDM_URL", "http://usdm:8101"),
+    "projection": os.environ.get("ANTARES_CE_PROJECTION_URL", "http://projection:8102"),
+    "subscriptions": os.environ.get("ANTARES_CE_SUBSCRIPTIONS_URL", "http://subscriptions:8103"),
+    "transform": os.environ.get("ANTARES_CE_TRANSFORM_URL", "http://transform:8104"),
+    "lake": os.environ.get("ANTARES_CE_LAKE_URL", "http://lake:8105"),
+    "adaptive": os.environ.get("ANTARES_CE_ADAPTIVE_URL", "http://adaptive:8106"),
+    "bridge": os.environ.get("ANTARES_CE_BRIDGE_URL", "http://bridge:8107"),
 }
 
 CONTENT_TYPES = {
@@ -66,7 +66,7 @@ CONTENT_TYPES = {
 
 
 class WebHandler(BaseHTTPRequestHandler):
-    server_version = "pne-ce-web/1.0"
+    server_version = "antares-ce-web/1.0"
     protocol_version = "HTTP/1.1"
 
     def do_GET(self):
@@ -215,7 +215,7 @@ class WebHandler(BaseHTTPRequestHandler):
             batch_name = batch_path.stem
             timestamp = datetime.now(timezone.utc).isoformat()
             
-            pnehttp.broker_upsert(
+            corehttp.broker_upsert(
                 entities,
                 provenance={
                     "source": f"seed-{batch_name}",
@@ -255,11 +255,62 @@ class WebHandler(BaseHTTPRequestHandler):
         for name in ("Content-Type", "Accept", "Link"):
             if self.headers.get(name):
                 headers[name] = self.headers[name]
+        if service == "broker" and rest.startswith("/ngsi-ld/v1/") and not rest.startswith("/ngsi-ld/v1/jsonldContexts"):
+            try:
+                if method == "GET" and "Link" not in headers:
+                    headers["Link"] = corehttp.read_link(base)
+                elif body and method in ("POST", "PUT", "PATCH"):
+                    payload = json.loads(body)
+                    if isinstance(payload, dict) and "@context" not in payload:
+                        payload["@context"] = corehttp.CONTEXT
+                    elif isinstance(payload, list):
+                        payload = [
+                            corehttp.with_context(item)
+                            if isinstance(item, dict) and "@context" not in item else item
+                            for item in payload
+                        ]
+                    body = json.dumps(payload).encode()
+                    headers["Content-Type"] = "application/ld+json"
+                    headers.pop("Link", None)
+            except (ValueError, RuntimeError, OSError) as err:
+                self._json(502, {"error": f"broker context unavailable: {err}"})
+                return
         req = urllib.request.Request(
             base + rest, data=body, method=method, headers=headers
         )
+
+        def open_upstream():
+            try:
+                return urllib.request.urlopen(req, timeout=310)
+            except urllib.error.HTTPError as err:
+                data = err.read()
+                if (
+                    service == "broker"
+                    and method == "GET"
+                    and rest.startswith("/ngsi-ld/v1/")
+                    and not rest.startswith("/ngsi-ld/v1/jsonldContexts")
+                    and not self.headers.get("Link")
+                    and b"LdContextNotAvailable" in data
+                ):
+                    corehttp.reset_read_link(base)
+                    try:
+                        headers["Link"] = corehttp.read_link(base)
+                    except (ValueError, RuntimeError, OSError):
+                        err.retry_data = data
+                        raise err
+                    retry = urllib.request.Request(
+                        base + rest, data=body, method=method, headers=headers
+                    )
+                    try:
+                        return urllib.request.urlopen(retry, timeout=310)
+                    except urllib.error.HTTPError as retry_err:
+                        retry_err.retry_data = retry_err.read()
+                        raise
+                err.retry_data = data
+                raise
+
         try:
-            with urllib.request.urlopen(req, timeout=310) as resp:
+            with open_upstream() as resp:
                 data = resp.read()
                 self.send_response(resp.status)
                 self.send_header(
@@ -269,7 +320,7 @@ class WebHandler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(data)
         except urllib.error.HTTPError as err:
-            data = err.read()
+            data = getattr(err, "retry_data", b"")
             self.send_response(err.code)
             self.send_header(
                 "Content-Type", err.headers.get("Content-Type", "application/json")

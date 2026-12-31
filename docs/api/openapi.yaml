@@ -175,7 +175,7 @@ paths:
                       items: true
                 provenance:
                   type: object
-                  description: Optional provenance metadata (stored as .pne-provenance sidecar)
+                  description: Optional provenance metadata (stored as .provenance sidecar)
                   properties:
                     source:
                       type: string

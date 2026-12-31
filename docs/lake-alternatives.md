@@ -31,11 +31,11 @@ at would go unused; its costs (schemas, migrations, another stateful
 volume) would remain. The lake service holds no state at all and can
 be killed and restarted with nothing to recover.
 
-**Why not reuse the broker's Postgres?** Scorpio already runs one, so
-"one fewer moving part" was a real argument. But sharing the instance
-couples the pipeline's storage to the broker's internals and lifecycle
-(schema, resets, `down -v`), and running a second instance forfeits
-most of the argument anyway.
+**Why not reuse the broker's storage?** Antares Core stores NGSI-LD
+entities and their history in its own embedded SQLite database. The lake
+owns separate Dataset-JSON and SDTM files and exposes them through its
+own HTTP API. Keeping the two stores separate keeps each component's
+data and lifecycle independent.
 
 **When the line moves.** Concurrent or transactional writes to the
 lake, incremental updates instead of idempotent regeneration, or
@@ -49,7 +49,7 @@ Producers and consumers of the lake are decoupled by two narrow
 contracts, so most of the stack never notices a swap:
 
 **Write side.** `projection` and `transform` write plain files under
-`PNE_LAKE_DIR` (compose mounts `./lake/data`). Dataset-JSON comes from
+`ANTARES_CE_LAKE_DIR` (compose mounts `./lake/data`). Dataset-JSON comes from
 one shared helper, `pipeline/lib/dataset_json.py`. Nothing else in the
 pipeline knows the lake exists.
 

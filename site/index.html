@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Provenance Neural Engine Community Edition: a free, open, laptop-runnable reference deployment of a provenance engine for healthcare and life sciences data, demonstrated end to end on clinical research. One docker compose up, no cloud account.">
+<meta name="description" content="Scientix.ai Community Edition with Antares Core: an open, laptop-runnable reference deployment of a provenance engine for healthcare and life sciences data, demonstrated end to end on clinical research. One docker compose up, no cloud account.">
 <meta name="theme-color" content="#131313">
 <title>Scientix.AI Community Edition</title>
 <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
@@ -29,9 +29,9 @@
 <div class="hero"><div class="wrap">
   <div>
     <h1>A clinical study, from authoring to <em>SDTM</em>, on your laptop.</h1>
-    <p class="lede">The Provenance Neural Engine&trade; Community Edition is a free, open reference deployment of a domain-agnostic data engine on an NGSI-LD broker, demonstrated end to end on clinical research, with a sprinkle of AI. No cloud dependency of any kind: no cloud account, no message queue, no object store to provision.</p>
+    <p class="lede">Scientix.ai Community Edition is an open reference deployment of a domain-agnostic data engine on the Antares Core NGSI-LD broker, demonstrated end to end on clinical research, with a sprinkle of AI. No cloud account, message queue, or remote object store is required for the default local demo. Installation downloads images and build dependencies. Optional model calls and storage connectors use the network when enabled.</p>
     <div class="actions">
-      <a class="button primary" href="getting-started.html">Fifteen-minute walkthrough</a>
+      <a class="button primary" href="getting-started.html">Guided walkthrough</a>
       <a class="button ghost" href="https://github.com/scientixai/community-edition"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .4a7.6 7.6 0 0 0-2.4 14.8c.4.1.5-.2.5-.4v-1.4c-2.1.5-2.6-1-2.6-1-.3-.9-.8-1.1-.8-1.1-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.2 1.8.9 2.2.7.1-.5.3-.9.5-1.1-1.7-.2-3.5-.8-3.5-3.7 0-.8.3-1.5.8-2-.1-.2-.3-1 .1-2 0 0 .6-.2 2.1.8a7.3 7.3 0 0 1 3.8 0c1.5-1 2.1-.8 2.1-.8.4 1 .2 1.8.1 2 .5.5.8 1.2.8 2 0 2.9-1.8 3.5-3.5 3.7.3.2.5.7.5 1.4v2.1c0 .2.1.5.5.4A7.6 7.6 0 0 0 8 .4z"/></svg> Source on GitHub</a>
     </div>
     <p class="fineprint">Requires Docker. Apache-2.0. The AI step runs offline by default; add an Anthropic API key when you want a real model.</p>
@@ -41,11 +41,11 @@
     <div class="body"><span class="ps">$</span> curl -fsSL https://raw.githubusercontent.com/scientixai/community-edition/main/install.sh | sh
 <span class="out">stack up, broker health-checked</span>
 
-<span class="ps">$</span> docker compose logs scorpio | grep in-memory
-<span class="ok">Profile in-memory activated.</span>
+<span class="ps">$</span> curl -s http://127.0.0.1:1026/health
+<span class="ok">Antares Core is UP.</span>
 
 <span class="ps">$</span> open http://localhost:8080/setup.html</div>
-    <div class="copy-row"><span>Also <code>npx pne-community-edition</code> or a plain <code>git clone</code>.</span><button type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/scientixai/community-edition/main/install.sh | sh">Copy</button></div>
+    <div class="copy-row"><span>Or start from a <code>git clone</code> with <code>docker compose up -d --build</code>.</span><button type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/scientixai/community-edition/main/install.sh | sh">Copy</button></div>
   </div>
 </div></div>
 
@@ -53,7 +53,7 @@
   <h2>What happens when you run it</h2>
   <div class="section-intro"><p>Seven steps, in order, each one a real request against a real service. The walkthrough UI drives them; every step is also plain curl.</p></div>
   <ol class="pipeline">
-    <li><h3>Author</h3><p>A USDM-style study definition becomes NGSI-LD entities in an upstream NEC Scorpio broker, typed with the open T.O.P. cr-domain vocabulary: Study, Arms, Endpoints, EligibilityCriteria, Visits.</p></li>
+    <li><h3>Author</h3><p>A USDM-style study definition becomes NGSI-LD entities in the Antares Core broker, typed with the open T.O.P. cr-domain vocabulary: Study, Arms, Endpoints, EligibilityCriteria, Visits.</p></li>
     <li><h3>Project</h3><p>The study design is projected to CDISC SDTM trial-design domains (TS, TA, TI, TV) as Dataset-JSON. Standards are views, not the stored model.</p></li>
     <li><h3>React</h3><p>Every write to the broker fires an NGSI-LD subscription that notifies the pipeline directly over HTTP. That one hop replaces SNS, SQS, and a Lambda.</p></li>
     <li><h3>Transform</h3><p>sdtm.oak, the open-source CDISC/pharmaverse engine, maps raw execution data to SDTM: controlled terminology, sequence derivation, the real thing.</p></li>
@@ -65,7 +65,7 @@
 
 <section><div class="wrap">
   <h2>Cloud service, replaced</h2>
-  <p>The architecture (an NGSI-LD broker fronting a CDISC pipeline) is inspired by the AWS Garnet Framework, and built without it. The broker itself never needed the cloud: NEC Scorpio ships an in-memory build that runs every broker service in one JVM. SQS was a packaging choice, not a requirement.</p>
+  <p>The architecture (an NGSI-LD broker fronting a CDISC pipeline) is inspired by the AWS Garnet Framework, and built without it. The broker itself never needed the cloud: Antares Core is a single Rust process with embedded SQLite storage. SQS was a packaging choice, not a requirement.</p>
   <table class="swap">
     <thead><tr><th>Garnet used (AWS)</th><th>Community Edition uses</th></tr></thead>
     <tbody>
@@ -86,7 +86,7 @@
 
 <section><div class="wrap">
   <h2>What this edition covers</h2>
-  <p>The Community Edition is a complete local reference stack: an off-the-shelf NGSI-LD broker, an open transform engine, Dataset-JSON and SDTM projections, and one optional model call (or an offline stub). It is built for local practice and learning on a single node.</p>
+  <p>The Community Edition is a complete local reference stack: the Antares Core NGSI-LD broker, an open transform engine, Dataset-JSON and SDTM projections, and one optional model call (or an offline stub). It is built for local practice and learning on a single node.</p>
   <table>
     <thead><tr><th scope="col"><span class="sr-only">Capability</span></th><th scope="col">Community Edition</th></tr></thead>
     <tbody>
@@ -105,7 +105,7 @@
   <p>Nothing in this stack is proprietary. Architectural inspiration is credited to the AWS Garnet Framework; none of its code or services are used.</p>
   <div class="credits">
     <div><b><a href="https://github.com/scientixai/the-ontology-project">The Ontology Project</a></b><span>Vocabulary, cr-domain. Apache-2.0.</span></div>
-    <div><b><a href="https://github.com/ScorpioBroker/ScorpioBroker">NEC Scorpio</a></b><span>NGSI-LD broker, upstream image, in-memory profile.</span></div>
+    <div><b><a href="https://github.com/antares-intelligence-org/antares-core">Antares Core</a></b><span>NGSI-LD broker, single process, embedded SQLite storage.</span></div>
     <div><b><a href="https://github.com/pharmaverse/sdtm.oak">sdtm.oak</a></b><span>Transform engine from the CDISC/pharmaverse community.</span></div>
     <div><b><a href="https://duckdb.org">DuckDB</a></b><span>SQL over the files in the lake.</span></div>
     <div><b><a href="https://rclone.org">rclone</a></b><span>Optional storage connectors, in and out.</span></div>
@@ -133,7 +133,7 @@
         <a href="https://scientix.ai/">Sponsored by ScientixAI</a></div>
     </nav>
   </div>
-  <p class="legal">Provenance Neural Engine&trade; Community Edition. Copyright 2026 Scientix.AI. Code under Apache-2.0. "Provenance Neural Engine" and "PNE" are trademarks of Scientix.AI; the Apache license grants no trademark rights.</p>
+  <p class="legal">Scientix.ai Community Edition with Antares Core. Copyright 2026 Scientix.ai. Code under Apache-2.0. Antares Core is a trademark of Scientix.ai; the Apache license grants no trademark rights.</p>
 </div></footer>
 <script src="site.js"></script>
 </body>

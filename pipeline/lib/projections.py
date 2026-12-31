@@ -68,22 +68,22 @@ def to_sdtm(a: dict) -> dict:
         vnum = _num(v["visit"])
         sv.append(dict(base, DOMAIN="SV", USUBJID=usubjid, VISITNUM=vnum, VISIT=v["visit"],
                        SVSTDTC=_date(v["start"])))
-        kit = next((s["recorded"].get("pne:kitId") for s in v["steps"] if s["recorded"].get("pne:kitId")), None)
+        kit = next((s["recorded"].get("antares-ce:kitId") for s in v["steps"] if s["recorded"].get("antares-ce:kitId")), None)
         collected = next((s["at"] for s in v["steps"] if s["task"] == "specimen collection"), None)
         for s in v["steps"]:
             if s["task"] in BE_DECOD:
                 term = s["step"] if s["task"] != "specimen collection" else \
-                    f"Sample collected ({s['recorded'].get('pne:tubesCollected', '')})"
+                    f"Sample collected ({s['recorded'].get('antares-ce:tubesCollected', '')})"
                 be.append(dict(base, DOMAIN="BE", USUBJID=usubjid, BESEQ=len(be) + 1, BEREFID=kit,
                                BETERM=term, BEDECOD=BE_DECOD[s["task"]], VISITNUM=vnum, VISIT=v["visit"],
-                               BESTDTC=_date(s["recorded"].get("pne:pickedUpAt") or s["at"]),
-                               BEENDTC=_date(s["recorded"].get("pne:deliveredAt"))))
+                               BESTDTC=_date(s["recorded"].get("antares-ce:pickedUpAt") or s["at"]),
+                               BEENDTC=_date(s["recorded"].get("antares-ce:deliveredAt"))))
             if s["type"] == "AssayResult":
                 r = s["recorded"]
                 pc.append(dict(base, DOMAIN="PC", USUBJID=usubjid, PCSEQ=len(pc) + 1, PCREFID=kit,
                                PCTESTCD="PKCONC", PCTEST="PK concentration",
-                               PCORRES=str(r.get("pne:result", "")), PCORRESU=r.get("pne:units"),
-                               PCSTRESN=r.get("pne:result"), PCSTRESU=r.get("pne:units"),
+                               PCORRES=str(r.get("antares-ce:result", "")), PCORRESU=r.get("antares-ce:units"),
+                               PCSTRESN=r.get("antares-ce:result"), PCSTRESU=r.get("antares-ce:units"),
                                PCSPEC="PLASMA", PCMETHOD=r.get("analysisMethod"),
                                VISITNUM=vnum, VISIT=v["visit"], PCDTC=_date(collected)))
     for i, row in enumerate(be, 1):
@@ -150,17 +150,17 @@ def to_fhir(a: dict) -> dict:
         transit = steps.get("cold-chain transit")
         specimen = None
         if col:
-            kit = transit["recorded"].get("pne:kitId") if transit else None
+            kit = transit["recorded"].get("antares-ce:kitId") if transit else None
             res = {"resourceType": "Specimen", "identifier": [{"value": kit}] if kit else [],
                    "type": {"text": "Plasma (PK)"}, "subject": {"reference": patient},
                    "collection": {"collector": {"display": col.get("by")}, "collectedDateTime": col["at"]},
-                   "note": [{"text": col["recorded"].get("pne:tubesCollected", "")}]}
+                   "note": [{"text": col["recorded"].get("antares-ce:tubesCollected", "")}]}
             if proc:
-                res["processing"] = [{"description": f"Centrifuged {proc['recorded'].get('pne:spin', '')}",
+                res["processing"] = [{"description": f"Centrifuged {proc['recorded'].get('antares-ce:spin', '')}",
                                       "timeDateTime": proc["at"]}]
             if rec:
                 res["receivedTime"] = rec["at"]
-                res["container"] = [{"specimenQuantity": {"value": rec["recorded"].get("pne:vialsReceived"),
+                res["container"] = [{"specimenQuantity": {"value": rec["recorded"].get("antares-ce:vialsReceived"),
                                                           "unit": "vial"}}]
             specimen = add(res, f"{usubjid}{v['visit']}specimen")
             add(_prov(specimen, col["at"], col.get("by"), col.get("sourceSystem"), col.get("entity")),
@@ -174,9 +174,9 @@ def to_fhir(a: dict) -> dict:
                        **({"specimen": {"reference": specimen}} if specimen else {}),
                        "effectiveDateTime": col["at"] if col else s["at"],
                        "issued": r.get("reportGeneratedAt"),
-                       "valueQuantity": {"value": r.get("pne:result"), "unit": r.get("pne:units")},
-                       "referenceRange": [{"low": {"value": r.get("referenceRangeLow"), "unit": r.get("pne:units")},
-                                           "high": {"value": r.get("referenceRangeHigh"), "unit": r.get("pne:units")}}],
+                       "valueQuantity": {"value": r.get("antares-ce:result"), "unit": r.get("antares-ce:units")},
+                       "referenceRange": [{"low": {"value": r.get("referenceRangeLow"), "unit": r.get("antares-ce:units")},
+                                           "high": {"value": r.get("referenceRangeHigh"), "unit": r.get("antares-ce:units")}}],
                        "method": {"text": r.get("analysisMethod")}}, f"{usubjid}{v['visit']}pk")
             add(_prov(obs, s["at"], s.get("by"), s.get("sourceSystem"), s.get("entity")), f"prov{obs}")
 

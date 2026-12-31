@@ -13,8 +13,8 @@ import datetime
 import json
 import pathlib
 
-import pnehttp
-from pnehttp import prop, rel
+import corehttp
+from corehttp import prop, rel
 
 SEED = pathlib.Path(__file__).parent / "usdm-study.json"
 
@@ -135,7 +135,7 @@ def usdm_to_entities(usdm: dict) -> list[dict]:
     return entities
 
 
-class UsdmHandler(pnehttp.JsonHandler):
+class UsdmHandler(corehttp.JsonHandler):
     ROUTES = {("POST", "/load"): "load", ("GET", "/seed"): "seed"}
 
     def seed(self, _body):
@@ -148,7 +148,7 @@ class UsdmHandler(pnehttp.JsonHandler):
         source_name = "usdm-study.json" if body else "usdm-study.json (seed)"
         now = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
         
-        status = pnehttp.broker_upsert(
+        status = corehttp.broker_upsert(
             entities,
             provenance={
                 "source": source_name,
@@ -165,4 +165,4 @@ class UsdmHandler(pnehttp.JsonHandler):
 
 
 if __name__ == "__main__":
-    pnehttp.serve(UsdmHandler, 8101, startup=pnehttp.wait_for_broker)
+    corehttp.serve(UsdmHandler, 8101, startup=corehttp.wait_for_broker)

@@ -35,8 +35,8 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-LAKE_URL = os.environ.get("PNE_LAKE_URL", "http://lake:8105")
-USDM_URL = os.environ.get("PNE_USDM_URL", "http://usdm:8101")
+LAKE_URL = os.environ.get("ANTARES_CE_LAKE_URL", "http://lake:8105")
+USDM_URL = os.environ.get("ANTARES_CE_USDM_URL", "http://usdm:8101")
 
 # Non-interactive backends the wizard offers. OAuth backends work too,
 # but their tokens must come from 'rclone config'/'rclone authorize'.
@@ -113,7 +113,7 @@ def ingest_usdm_files(directory: pathlib.Path) -> list[dict]:
 
 
 class BridgeHandler(BaseHTTPRequestHandler):
-    server_version = "pne-ce-bridge/1.0"
+    server_version = "antares-ce-bridge/1.0"
 
     def _json(self, status: int, payload):
         data = json.dumps(payload, indent=2).encode()
@@ -223,7 +223,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
     def publish(self, body):
         remote = (body.get("remote") or "").strip().rstrip(":")
-        remote_path = (body.get("path") or "pne-lake").strip().strip("/")
+        remote_path = (body.get("path") or "antares-ce-lake").strip().strip("/")
         what = body.get("what") or ["sdtm", "datasetjson"]
         
         all_files = lake_list_files()

@@ -23,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import duckdb
 
-LAKE_DIR = pathlib.Path(os.environ.get("PNE_LAKE_DIR", "/lake")).resolve()
+LAKE_DIR = pathlib.Path(os.environ.get("ANTARES_CE_LAKE_DIR", "/lake")).resolve()
 
 SAMPLE_QUERIES = [
     {
@@ -46,7 +46,7 @@ SAMPLE_QUERIES = [
 
 
 class LakeHandler(BaseHTTPRequestHandler):
-    server_version = "pne-ce-lake/1.0"
+    server_version = "antares-ce-lake/1.0"
 
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
@@ -99,7 +99,7 @@ class LakeHandler(BaseHTTPRequestHandler):
     def _write_object(self, body):
         """Write one file to the lake. Path must be relative, no traversal.
         
-        Optional provenance dict is stored as a JSON sidecar in .pne-provenance/:
+        Optional provenance dict is stored as a JSON sidecar in .provenance/:
           {"source": "origin", "loader": "service", "time": "ISO8601"}
         """
         rel_path = (body or {}).get("path", "").strip()
@@ -127,7 +127,7 @@ class LakeHandler(BaseHTTPRequestHandler):
                 return
             
             if provenance and isinstance(provenance, dict):
-                sidecar_dir = target.parent / ".pne-provenance"
+                sidecar_dir = target.parent / ".provenance"
                 sidecar_dir.mkdir(parents=True, exist_ok=True)
                 sidecar_path = sidecar_dir / f"{target.name}.json"
                 sidecar_path.write_text(json.dumps(provenance, indent=2) + "\n")

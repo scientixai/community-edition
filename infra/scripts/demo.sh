@@ -5,7 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-BROKER=${BROKER:-http://localhost:9090}
+BROKER=${BROKER:-${ANTARES_CE_BROKER_URL:-http://127.0.0.1:${ANTARES_CE_BROKER_PORT:-1026}}}
+export ANTARES_CE_BROKER_URL="$BROKER"
 step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 json() { python3 -m json.tool; }
 
@@ -13,9 +14,10 @@ step "1. Author the study: USDM definition -> NGSI-LD entities in the broker"
 curl -sf -X POST http://localhost:8101/load | json
 
 step "   Read the study back from the broker (compacted with the T.O.P. context)"
+CONTEXT_LINK=$(python3 -B infra/scripts/context-link.py "$BROKER")
 curl -sf "$BROKER/ngsi-ld/v1/entities/urn:ngsi-ld:Study:CARDIO-118" \
   -H 'Accept: application/json' \
-  -H 'Link: <http://web:8080/context/pne-context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"' | json
+  -H "$CONTEXT_LINK" | json
 
 step "2. Project the design to Dataset-JSON trial-design domains (TS/TA/TI/TV)"
 curl -sf -X POST http://localhost:8102/project -H 'Content-Type: application/json' -d '{}' | json
@@ -54,7 +56,7 @@ PROPOSAL_ID=$(echo "$ADAPTIVE_RESPONSE" | python3 -c "import json,sys; print(jso
 ENTITIES=$(echo "$ADAPTIVE_RESPONSE" | python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin)['entities']))")
 
 echo
-echo "   Commit: execute the proposal (requires PNE_ADAPTIVE_EXECUTE=true)"
+echo "   Commit: execute the proposal (requires ANTARES_CE_ADAPTIVE_EXECUTE=true)"
 echo "   Note: demo.sh shows propose path; for full commit see infra/scripts/prove-rule7.sh"
 
 step "   Decision log and Rule 7 enforcement"

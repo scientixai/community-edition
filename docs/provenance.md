@@ -1,4 +1,4 @@
-# Provenance Properties — Community Edition
+# Provenance properties
 
 **Status:** Implemented  
 **Applies to:** Broker entities and lake objects  
@@ -10,7 +10,7 @@ The Community Edition attaches structured provenance metadata to entities and la
 
 This is provenance-as-data: the properties travel with the entity or object and are queryable alongside domain content.
 
-## Broker Entity Provenance (NGSI-LD Properties)
+## Broker entity provenance (NGSI-LD properties)
 
 Write paths that upsert broker entities can supply a provenance context. When provided, `broker_upsert` attaches three NGSI-LD Properties to every entity in the batch:
 
@@ -20,7 +20,7 @@ Write paths that upsert broker entities can supply a provenance context. When pr
 | `dataLoader` | Property (string) | Name of the service or process that wrote the entity | `"usdm-load"`, `"adaptive-layer"`, `"demo-seed"` |
 | `loadedAt` | Property (datetime) | ISO 8601 timestamp when the entity was written | `"2026-09-18T20:30:45Z"` |
 
-### Property Shape (NGSI-LD normalized form)
+### Property shape (NGSI-LD normalized form)
 
 ```json
 {
@@ -41,12 +41,12 @@ Write paths that upsert broker entities can supply a provenance context. When pr
 
 These properties are attached at the entity level and appear alongside domain Properties (like `studyTitle`, `visitNumber`) when you query the broker.
 
-### Usage from Write Paths
+### Usage from write paths
 
 Services call `broker_upsert` with an optional `provenance` dict:
 
 ```python
-from pnehttp import broker_upsert
+from corehttp import broker_upsert
 
 entities = [
     {"id": "urn:ngsi-ld:Study:CARDIO-118", "type": "Study", ...},
@@ -64,7 +64,7 @@ broker_upsert(
 
 If `provenance` is omitted or `None`, no provenance properties are attached (backward compatible).
 
-## Lake Object Provenance (Metadata Sidecar)
+## Lake object provenance (metadata sidecar)
 
 Lake write paths (`POST /objects`) can supply provenance metadata for files written to the lake. The lake service stores provenance alongside the content file as a JSON sidecar:
 
@@ -74,9 +74,9 @@ Lake write paths (`POST /objects`) can supply provenance metadata for files writ
 | `loader` | string | Service that wrote the object | `"transform-sdtm"`, `"projection-trial-design"` |
 | `time` | string (ISO 8601) | When the object was written | `"2026-09-18T20:35:12Z"` |
 
-### Sidecar Location
+### Sidecar location
 
-For an object at `lake/path/to/file.csv`, the provenance sidecar lives at `lake/path/to/.pne-provenance/file.csv.json`.
+For an object at `lake/path/to/file.csv`, the provenance sidecar lives at `lake/path/to/.provenance/file.csv.json`.
 
 **Sidecar shape:**
 
@@ -88,7 +88,7 @@ For an object at `lake/path/to/file.csv`, the provenance sidecar lives at `lake/
 }
 ```
 
-### Usage from Write Paths
+### Usage from write paths
 
 Services call lake `POST /objects` with an optional `provenance` dict in the request body:
 
@@ -110,7 +110,7 @@ status, body = request(
 
 If `provenance` is omitted, no sidecar is written (backward compatible).
 
-## Design Decisions
+## Design decisions
 
 1. **Function names over product marks:** Property IRIs use durable vocabulary (`dataSource`, `dataLoader`, `loadedAt`) rather than product-specific naming.
 
@@ -122,7 +122,7 @@ If `provenance` is omitted, no sidecar is written (backward compatible).
 
 5. **Authority ≠ provenance:** Adaptive commit `authority` (who approved the write) is now also captured as provenance. The decision log remains an audit trail; provenance-as-data makes it queryable on entities.
 
-## Write Paths Using Provenance
+## Write paths using provenance
 
 | Write Path | Component | Provenance Context |
 |------------|-----------|-------------------|
@@ -133,7 +133,7 @@ If `provenance` is omitted, no sidecar is written (backward compatible).
 | **WP-08** | Projection (trial design) | `source`: `"broker-study-design"`, `loader`: `"projection-trial-design"` |
 | **WP-11** | Demo seed | `source`: `"seed-{batch-name}"`, `loader`: `"demo-seed"` |
 
-All broker entity writes now pass through `broker_upsert` with provenance. All lake writes include provenance sidecars in `.pne-provenance/` directories.
+All broker entity writes now pass through `broker_upsert` with provenance. All lake writes include provenance sidecars in `.provenance/` directories.
 
 ## Not yet covered
 

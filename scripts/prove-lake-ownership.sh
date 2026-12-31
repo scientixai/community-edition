@@ -22,7 +22,7 @@ log() { echo -e "${GREEN}[PROVE]${NC} $*"; }
 warn() { echo -e "${YELLOW}[WARN]${NC} $*"; }
 fail() { echo -e "${RED}[FAIL]${NC} $*" >&2; exit 1; }
 
-BASE_URL="${PNE_BASE_URL:-http://localhost:8080}"
+BASE_URL="${ANTARES_CE_BASE_URL:-http://localhost:8080}"
 LAKE_URL="${BASE_URL}/lake"
 
 log "Proof script: lake write ownership"

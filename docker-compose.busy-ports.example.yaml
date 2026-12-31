@@ -1,4 +1,4 @@
-# Example overlay when the standard port range (8080, 8101-8107, 9090) and
+# Example overlay when the standard port range (8080, 8101-8107, 1026) and
 # the local-run range (18080, 19091) are all busy.
 #
 # Usage:
@@ -11,38 +11,38 @@
 # Uses Compose Spec !override so ports replace rather than append.
 
 services:
-  scorpio:
+  broker:
     ports: !override
-      - "19092:9090"
+      - "127.0.0.1:19092:1026"
 
   web:
     ports: !override
-      - "18081:8080"
+      - "127.0.0.1:18081:8080"
 
   usdm:
     ports: !override
-      - "18101:8101"
+      - "127.0.0.1:18101:8101"
 
   projection:
     ports: !override
-      - "18102:8102"
+      - "127.0.0.1:18102:8102"
 
   subscriptions:
     ports: !override
-      - "18103:8103"
+      - "127.0.0.1:18103:8103"
 
   transform:
     ports: !override
-      - "18104:8104"
+      - "127.0.0.1:18104:8104"
 
   lake:
     ports: !override
-      - "18105:8105"
+      - "127.0.0.1:18105:8105"
 
   adaptive:
     ports: !override
-      - "18106:8106"
+      - "127.0.0.1:18106:8106"
 
   bridge:
     ports: !override
-      - "18107:8107"
+      - "127.0.0.1:18107:8107"

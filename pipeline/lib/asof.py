@@ -27,10 +27,10 @@ import urllib.parse
 from collections import Counter
 from datetime import datetime, timezone
 
-import pnehttp
+import corehttp
 
-NGSI = f"{pnehttp.BROKER_URL}/ngsi-ld/v1"
-HEADERS = {"Accept": "application/json", "Link": pnehttp.LINK_HEADER}
+NGSI = f"{corehttp.BROKER_URL}/ngsi-ld/v1"
+HEADERS = {"Accept": "application/json"}
 MODEL = json.loads((pathlib.Path(__file__).with_name("model_index.json")).read_text())
 
 
@@ -86,13 +86,13 @@ class Graph:
 
     def get(self, eid: str) -> dict:
         if eid not in self._cur:
-            status, body = pnehttp.request("GET", f"{NGSI}/entities/{_enc(eid)}", headers=HEADERS)
+            status, body = corehttp.request("GET", f"{NGSI}/entities/{_enc(eid)}", headers=HEADERS)
             self._cur[eid] = body if status == 200 and body else {}
         return self._cur[eid]
 
     def history(self, eid: str) -> dict:
         if eid not in self._hist:
-            status, body = pnehttp.request("GET", f"{NGSI}/temporal/entities/{_enc(eid)}", headers=HEADERS)
+            status, body = corehttp.request("GET", f"{NGSI}/temporal/entities/{_enc(eid)}", headers=HEADERS)
             self._hist[eid] = body if status == 200 and body else {}
             new = {_v(i) for i in _instances(self._hist[eid].get("sourceSystem"))} - self._systems - {None}
             self._systems |= new
@@ -105,7 +105,7 @@ class Graph:
     def of_type(self, type_: str) -> list[dict]:
         if type_ not in self._types:
             report(f"Querying the broker for {type_} records")
-            status, body = pnehttp.request(
+            status, body = corehttp.request(
                 "GET", f"{NGSI}/entities?type={_enc(type_)}&limit=1000", headers=HEADERS)
             self._types[type_] = body if status == 200 and body else []
             for e in self._types[type_]:
@@ -275,7 +275,7 @@ def _protocol_label(pid: str | None) -> str:
 
 def check_step(g: Graph, step: str, participant: str, site: str) -> dict:
     """Check one step of a visit against what was in effect when it happened."""
-    task_inst = _last(g.get(step).get("pne:task"))
+    task_inst = _last(g.get(step).get("antares-ce:task"))
     task = _v(task_inst)
     t = parse_time(task_inst["observedAt"])
     report(f"Checking {g.name(step) or task}, {iso(t)[:16].replace('T', ' ')} "
@@ -288,30 +288,30 @@ def check_step(g: Graph, step: str, participant: str, site: str) -> dict:
     if task == "specimen collection":
         consent = g.cur(participant, "hasConsent")
         version = g.value_at(consent, "consentVersion", t)
-        need = g.cur(pv, "pne:icfVersion")
+        need = g.cur(pv, "antares-ce:icfVersion")
         checks.append(_check("Participant consented on the protocol in effect", version == need,
                              f"ICF v{need}", f"ICF v{version}" if version else "no consent on record",
-                             [g.evidence(consent, "consentVersion", t), g.evidence(pv, "pne:icfVersion")]))
-        tubes, spec = g.cur(step, "pne:tubesCollected"), g.cur(pv, "pne:pkTubeSpec")
+                             [g.evidence(consent, "consentVersion", t), g.evidence(pv, "antares-ce:icfVersion")]))
+        tubes, spec = g.cur(step, "antares-ce:tubesCollected"), g.cur(pv, "antares-ce:pkTubeSpec")
         checks.append(_check(f"Draw matches protocol {_protocol_label(pv)}", tubes == spec, spec, tubes,
-                             [g.evidence(step, "pne:tubesCollected"), g.evidence(pv, "pne:pkTubeSpec")]))
+                             [g.evidence(step, "antares-ce:tubesCollected"), g.evidence(pv, "antares-ce:pkTubeSpec")]))
 
     if task == "specimen processing":
-        spin, spec = g.cur(step, "pne:spin"), g.cur(pv, "pne:spinSpec")
+        spin, spec = g.cur(step, "antares-ce:spin"), g.cur(pv, "antares-ce:spinSpec")
         checks.append(_check("Processing matches protocol", spin == spec, spec, spin,
-                             [g.evidence(step, "pne:spin"), g.evidence(pv, "pne:spinSpec")]))
+                             [g.evidence(step, "antares-ce:spin"), g.evidence(pv, "antares-ce:spinSpec")]))
         device = g.cur(step, "prov:used")
-        cal = [c for c in credentials(g, device) if g.cur(c, "pne:kind") == "calibration" and _valid(g, c, t)]
+        cal = [c for c in credentials(g, device) if g.cur(c, "antares-ce:kind") == "calibration" and _valid(g, c, t)]
         checks.append(_check(f"{g.name(device)} calibrated", cal, "calibration current",
                              g.name(cal[0]) if cal else "calibration lapsed or missing",
                              [g.evidence(cal[0], "effectiveTo") if cal else g.evidence(device, "name")]))
 
     if performer and task in req["siteTasks"]:
         who = g.name(performer)
-        dl = [d for d in delegations(g, performer) if _valid(g, d, t) and task in (g.cur(d, "pne:tasks") or [])]
+        dl = [d for d in delegations(g, performer) if _valid(g, d, t) and task in (g.cur(d, "antares-ce:tasks") or [])]
         checks.append(_check(f"{who} delegated for {task}", dl, f"PI delegation for {task}",
                              g.cur(dl[0], "name") if dl else "no delegation in effect",
-                             [g.evidence(dl[0], "pne:tasks") if dl else None]))
+                             [g.evidence(dl[0], "antares-ce:tasks") if dl else None]))
         tr = [c for c in credentials(g, performer)
               if g.cur(c, "ofProtocolVersion") == pv and _valid(g, c, t)]
         later = [c for c in credentials(g, performer) if g.cur(c, "ofProtocolVersion") == pv]
@@ -325,7 +325,7 @@ def check_step(g: Graph, step: str, participant: str, site: str) -> dict:
     kind = req["credentials"].get(task)
     if performer and kind:
         who = g.name(performer)
-        held = [c for c in credentials(g, performer) if g.cur(c, "pne:kind") == kind]
+        held = [c for c in credentials(g, performer) if g.cur(c, "antares-ce:kind") == kind]
         ok = [c for c in held if _valid(g, c, t)]
         found = (g.name(ok[0]) if ok else
                  f"{g.name(held[0])} expired {g.cur(held[0], 'effectiveTo')}" if held else f"no {kind} credential")
@@ -335,8 +335,8 @@ def check_step(g: Graph, step: str, participant: str, site: str) -> dict:
                                                 "effectiveTo" if (ok or held) else "name")]))
 
     if task == "cold-chain transit":
-        lo, hi = g.cur(pv, "pne:shipTempMinC"), g.cur(pv, "pne:shipTempMaxC")
-        readings = sorted(_instances(g.history(step).get("pne:temperatureC")), key=lambda i: i["observedAt"])
+        lo, hi = g.cur(pv, "antares-ce:shipTempMinC"), g.cur(pv, "antares-ce:shipTempMaxC")
+        readings = sorted(_instances(g.history(step).get("antares-ce:temperatureC")), key=lambda i: i["observedAt"])
         bad = [r for r in readings if not (lo <= _v(r) <= hi)]
         found = (f"{len(readings)} readings, {min(_v(r) for r in readings)} to {max(_v(r) for r in readings)} C"
                  if readings else "no logger readings")
@@ -344,18 +344,18 @@ def check_step(g: Graph, step: str, participant: str, site: str) -> dict:
             found += "; out of range at " + ", ".join(f"{r['observedAt']} ({_v(r)} C)" for r in bad)
         checks.append(_check("Cold chain within protocol limits", readings and not bad,
                              f"{lo} to {hi} C throughout", found,
-                             [{"entity": step, "attribute": "pne:temperatureC",
+                             [{"entity": step, "attribute": "antares-ce:temperatureC",
                                "observedAt": bad[0]["observedAt"] if bad else (readings[-1]["observedAt"] if readings else None),
                                "sourceSystem": g.cur(step, "sourceSystem")},
-                              g.evidence(pv, "pne:shipTempMaxC")]))
-        checks.append(_check("Carrier custody trace complete", g.cur(step, "pne:custodyTrace") == "complete",
-                             "complete", g.cur(step, "pne:custodyTrace"), [g.evidence(step, "pne:custodyTrace")]))
+                              g.evidence(pv, "antares-ce:shipTempMaxC")]))
+        checks.append(_check("Carrier custody trace complete", g.cur(step, "antares-ce:custodyTrace") == "complete",
+                             "complete", g.cur(step, "antares-ce:custodyTrace"), [g.evidence(step, "antares-ce:custodyTrace")]))
 
     if task == "specimen receipt":
-        lo, hi = g.cur(pv, "pne:shipTempMinC"), g.cur(pv, "pne:shipTempMaxC")
-        temp = g.cur(step, "pne:receiptTempC")
+        lo, hi = g.cur(pv, "antares-ce:shipTempMinC"), g.cur(pv, "antares-ce:shipTempMaxC")
+        temp = g.cur(step, "antares-ce:receiptTempC")
         checks.append(_check("Temperature on receipt in spec", temp is not None and lo <= temp <= hi,
-                             f"{lo} to {hi} C", f"{temp} C", [g.evidence(step, "pne:receiptTempC")]))
+                             f"{lo} to {hi} C", f"{temp} C", [g.evidence(step, "antares-ce:receiptTempC")]))
 
     return {
         "step": g.name(step) or task, "task": task, "at": iso(t), "entity": step,
@@ -365,7 +365,7 @@ def check_step(g: Graph, step: str, participant: str, site: str) -> dict:
     }
 
 
-SKIP = {"name", "sourceSystem", "dataSource", "dataLoader", "loadedAt", "pne:task", "pne:temperatureC"}
+SKIP = {"name", "sourceSystem", "dataSource", "dataLoader", "loadedAt", "antares-ce:task", "antares-ce:temperatureC"}
 
 
 def _recorded(g: Graph, eid: str) -> dict:
@@ -376,9 +376,9 @@ def _recorded(g: Graph, eid: str) -> dict:
         if attr in ("id", "type") or attr in SKIP or not isinstance(inst, dict) or inst.get("type") != "Property":
             continue
         out[attr] = inst.get("value")
-    readings = _instances(g.history(eid).get("pne:temperatureC"))
+    readings = _instances(g.history(eid).get("antares-ce:temperatureC"))
     if readings:
-        out["pne:temperatureC"] = [{"observedAt": r["observedAt"], "value": _v(r)}
+        out["antares-ce:temperatureC"] = [{"observedAt": r["observedAt"], "value": _v(r)}
                                    for r in sorted(readings, key=lambda r: r["observedAt"])]
     return out
 
@@ -389,8 +389,8 @@ def _visit_steps(g: Graph, visit: str) -> list[str]:
     out = []
     for type_ in MODEL["steps"]:
         out += [e["id"] for e in g.pointing_at(type_, "performedInVisit", visit)
-                if _last(g.get(e["id"]).get("pne:task"))]
-    return sorted(out, key=lambda s: _last(g.get(s)["pne:task"])["observedAt"])
+                if _last(g.get(e["id"]).get("antares-ce:task"))]
+    return sorted(out, key=lambda s: _last(g.get(s)["antares-ce:task"])["observedAt"])
 
 
 def visit_report(g: Graph, visit: str, participant: str, site: str, implemented: datetime | None = None) -> dict:
@@ -430,7 +430,7 @@ def ask_participant(participant: str, site_ref: str | None = None, protocol_ref:
             continue
         trained = [_protocol_label(g.cur(c, "ofProtocolVersion")) for c in credentials(g, eid)
                    if g.cur(c, "ofProtocolVersion") and _valid(g, c, t_impl)]
-        team.append({"person": g.name(eid), "entity": eid, "role": g.cur(eid, "pne:role"),
+        team.append({"person": g.name(eid), "entity": eid, "role": g.cur(eid, "antares-ce:role"),
                      "trainedOn": sorted(trained),
                      "readyForNewProtocol": _protocol_label(pv) in trained})
     visits = sorted((e for e, x in reach.items() if x.get("type") == "VisitOccurrence"),
@@ -517,8 +517,6 @@ ask_subject = ask_participant  # "subject" and "patient" are the same thing here
 
 # --------------------------------------------------------------- JSON-LD --
 
-ETSI_CORE_CONTEXT = "https://uri.etsi.org/ngsi-ld/v1/ngsi-ld-core-context-v1.8.jsonld"
-PUBLIC_CONTEXT = pnehttp.os.environ.get("PNE_PUBLIC_CONTEXT_URL", "http://localhost:8080/context/pne-context.jsonld")
 NOISE = {"dataSource", "dataLoader", "loadedAt"}
 
 
@@ -527,7 +525,7 @@ def _served_context() -> dict:
     # In the web image the context sits beside this file; in a checkout, under web/.
     cands = [here / "public" / "context"] + [p / "web" / "public" / "context" for p in here.parents]
     for cand in cands:
-        f = cand / "pne-context.jsonld"
+        f = cand / "antares-ce-context.jsonld"
         if f.is_file():
             ctx = json.loads(f.read_text())["@context"]
             if isinstance(ctx, list):
@@ -555,7 +553,7 @@ def as_jsonld(participant: str, site_ref: str | None = None, protocol_ref: str |
 
     One @graph: the broker's own temporal NGSI-LD record of each entity the
     engine walked (every value with observedAt and sourceSystem), plus one
-    pne:PossibleIssue node per failed check, linked by prov:wasDerivedFrom to
+    antares-ce:PossibleIssue node per failed check, linked by prov:wasDerivedFrom to
     the records it was derived from. Every link is an IRI you can follow.
     """
     answer = ask_participant(participant, site_ref, protocol_ref)
@@ -575,23 +573,23 @@ def as_jsonld(participant: str, site_ref: str | None = None, protocol_ref: str |
             issue_n += 1
             step = next((s["entity"] for s in v["steps"] if s["step"] == t["step"] and s["at"] == t["at"]), None)
             node = {
-                "id": f"urn:ngsi-ld:pne:PossibleIssue:{pid.rsplit(':', 1)[-1]}-{v['visit'].lower()}-{issue_n}",
-                "type": "pne:PossibleIssue",
-                "pne:check": {"type": "Property", "value": t["check"]},
-                "pne:expected": {"type": "Property", "value": t["expected"]},
-                "pne:found": {"type": "Property", "value": t["found"], "observedAt": t["at"]},
+                "id": f"urn:ngsi-ld:antares-ce:PossibleIssue:{pid.rsplit(':', 1)[-1]}-{v['visit'].lower()}-{issue_n}",
+                "type": "antares-ce:PossibleIssue",
+                "antares-ce:check": {"type": "Property", "value": t["check"]},
+                "antares-ce:expected": {"type": "Property", "value": t["expected"]},
+                "antares-ce:found": {"type": "Property", "value": t["found"], "observedAt": t["at"]},
                 "prov:wasDerivedFrom": [{"type": "Relationship", "object": e["entity"]}
                                         for e in t["evidence"] if e.get("entity")],
-                "pne:note": {"type": "Property",
+                "antares-ce:note": {"type": "Property",
                              "value": "Derived by the as-of engine for a person to review; not a deviation finding."},
             }
             if step:
-                node["pne:atStep"] = {"type": "Relationship", "object": step}
+                node["antares-ce:atStep"] = {"type": "Relationship", "object": step}
             nodes.append(node)
     ctx = _served_context()
     used = sorted({k for n in nodes for k in n if k not in ("id", "type")} | {n["type"] for n in nodes})
     return {
         "question": answer["question"],
-        "jsonld": {"@context": [ETSI_CORE_CONTEXT, PUBLIC_CONTEXT], "@graph": nodes},
+        "jsonld": {"@context": [ctx], "@graph": nodes},
         "termsUsed": {t: _expand(t, ctx) for t in used},
     }

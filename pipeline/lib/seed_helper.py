@@ -11,9 +11,9 @@ import os
 import pathlib
 from datetime import datetime, timezone
 
-import pnehttp
+import corehttp
 
-BROKER_URL = os.environ.get("PNE_BROKER_URL", "http://localhost:9090")
+BROKER_URL = os.environ.get("ANTARES_CE_BROKER_URL", "http://localhost:1026")
 
 
 def load_seed_batch(batch_file: str | pathlib.Path) -> dict:
@@ -42,7 +42,7 @@ def load_seed_batch(batch_file: str | pathlib.Path) -> dict:
     batch_name = batch_path.stem
     timestamp = datetime.now(timezone.utc).isoformat()
     
-    pnehttp.broker_upsert(
+    corehttp.broker_upsert(
         entities,
         provenance={
             "source": f"seed-{batch_name}",

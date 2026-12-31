@@ -11,7 +11,7 @@ FROM rocker/r-ver:4.4.1
 # certificates (*.crt) into pipeline/transform/build-support/ca/ before
 # building and they are trusted for the R package download. The directory
 # ships empty; this is a no-op on a normal network.
-COPY transform/build-support/ca/ /usr/local/share/ca-certificates/pne/
+COPY transform/build-support/ca/ /usr/local/share/ca-certificates/community-edition/
 RUN update-ca-certificates
 
 # Fetch apt over HTTPS (also keeps proxies that only tunnel TLS happy)

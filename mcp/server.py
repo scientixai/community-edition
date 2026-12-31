@@ -3,12 +3,13 @@ from __future__ import annotations
 import json, os, pathlib, sys, urllib.error, urllib.parse, urllib.request
 
 PROTOCOL_VERSION = "2024-11-05"
-BROKER = os.environ.get("BROKER", "http://127.0.0.1:9090").rstrip("/")
+BROKER = os.environ.get("BROKER", "http://127.0.0.1:1026").rstrip("/")
 
 # The as-of engine reads the broker through the shared pipeline helpers.
-os.environ.setdefault("PNE_BROKER_URL", BROKER)
+os.environ.setdefault("ANTARES_CE_BROKER_URL", BROKER)
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "pipeline" / "lib"))
 import asof  # noqa: E402
+import corehttp  # noqa: E402
 import ask_nl  # noqa: E402
 
 INSTRUCTIONS = (
@@ -17,13 +18,13 @@ INSTRUCTIONS = (
     "asserted it, and observedAt (when it became true). Cite that evidence for "
     "each claim, and say so when the tools return nothing."
 )
-SERVER_INFO = {"name": "pne-ce-broker", "version": "0.1.2"}
+SERVER_INFO = {"name": "antares-ce-broker", "version": "0.2.0"}
 ACCEPT_LD = "application/ld+json"
 
 TOOLS = [
     {
         "name": "broker_health",
-        "description": "GET {BROKER}/q/health",
+        "description": "GET {BROKER}/health",
         "inputSchema": {"type": "object", "properties": {}},
     },
     {
@@ -113,8 +114,10 @@ def http_get(url, accept=None):
     headers = {}
     if accept:
         headers["Accept"] = accept
-    req = urllib.request.Request(url, headers=headers, method="GET")
     try:
+        if url.startswith(BROKER + "/ngsi-ld/v1/"):
+            headers["Link"] = corehttp.read_link(BROKER)
+        req = urllib.request.Request(url, headers=headers, method="GET")
         with urllib.request.urlopen(req, timeout=20) as resp:
             return resp.status, resp.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
@@ -138,7 +141,7 @@ def tool_result(text, is_error=False):
 
 
 def call_broker_health(_args):
-    status, body = http_get(BROKER + "/q/health")
+    status, body = http_get(BROKER + "/health")
     if status is None:
         return tool_result("broker_health failed: " + body, True)
     return tool_result(json.dumps({"status": status, "body": maybe_json(body)}, indent=2))
@@ -281,7 +284,7 @@ def serve_http(port):
         def log_message(self, fmt, *a):
             log("http: " + fmt % a)
 
-    log(f"pne-ce-broker MCP on http://127.0.0.1:{port}/mcp; BROKER=" + BROKER)
+    log(f"antares-ce-broker MCP on http://127.0.0.1:{port}/mcp; BROKER=" + BROKER)
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
 
 
@@ -289,7 +292,7 @@ def main():
     if "--http" in sys.argv:
         i = sys.argv.index("--http")
         return serve_http(int(sys.argv[i + 1]) if len(sys.argv) > i + 1 else 8765)
-    log("pne-ce-broker MCP listening; BROKER=" + BROKER)
+    log("antares-ce-broker MCP listening; BROKER=" + BROKER)
     for raw in sys.stdin:
         line = raw.strip()
         if not line:

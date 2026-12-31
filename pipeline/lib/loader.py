@@ -15,9 +15,9 @@ from collections import Counter
 from datetime import datetime, timezone
 
 import connectors
-import pnehttp
+import corehttp
 
-NGSI = f"{pnehttp.BROKER_URL}/ngsi-ld/v1"
+NGSI = f"{corehttp.BROKER_URL}/ngsi-ld/v1"
 
 
 def enc(eid: str) -> str:
@@ -32,14 +32,14 @@ def to_ngsi(entity: dict, at: str, system: str) -> dict:
         if isinstance(val, dict) and "rel" in val:
             out[key] = {"type": "Relationship", "object": val["rel"], "observedAt": at}
         else:
-            out[key] = pnehttp.prop(val, at)
-    out["sourceSystem"] = pnehttp.prop(system, at)
+            out[key] = corehttp.prop(val, at)
+    out["sourceSystem"] = corehttp.prop(system, at)
     return out
 
 
 def in_history(eid: str) -> bool:
-    status, _ = pnehttp.request("GET", f"{NGSI}/temporal/entities/{enc(eid)}?lastN=1",
-                                headers={"Accept": "application/json", "Link": pnehttp.LINK_HEADER})
+    status, _ = corehttp.request("GET", f"{NGSI}/temporal/entities/{enc(eid)}?lastN=1",
+                                headers={"Accept": "application/json"})
     return status == 200
 
 
@@ -50,17 +50,19 @@ def load(src: pathlib.Path, say=print) -> dict:
     say(f"Read {len(events)} events about {len(ids)} things from {src}")
 
     for eid in ids:  # replace any earlier load: current state and history
-        pnehttp.request("DELETE", f"{NGSI}/entities/{enc(eid)}")
-        pnehttp.request("DELETE", f"{NGSI}/temporal/entities/{enc(eid)}")
+        for resource in ("entities", "temporal/entities"):
+            status, body = corehttp.request("DELETE", f"{NGSI}/{resource}/{enc(eid)}")
+            if status not in (200, 204, 404):
+                raise RuntimeError(f"could not delete {resource}/{eid}: {status} {body}")
 
     # Time series (logger readings) are written straight into history first;
     # the facts loaded below then merge into the same history record.
     series = [ev["series"] for ev in events if ev.get("series")]
     for s in series:
         instances = [{"type": "Property", "value": v, "observedAt": t} for t, v in s["points"]]
-        status, body = pnehttp.request(
+        status, body = corehttp.request(
             "POST", f"{NGSI}/temporal/entities",
-            body={"@context": pnehttp.CONTEXT_URL, "id": s["id"], "type": s["type"], s["attr"]: instances},
+            body={"@context": corehttp.CONTEXT, "id": s["id"], "type": s["type"], s["attr"]: instances},
             headers={"Content-Type": "application/ld+json"})
         if status not in (200, 201, 204):
             say(f"  series for {s['id']} failed: {status} {body}")
@@ -75,7 +77,7 @@ def load(src: pathlib.Path, say=print) -> dict:
             merged.update(e)
         per_system[ev["system"]] += 1
     for (at, system), batch in sorted(by_time.items()):
-        pnehttp.broker_upsert([to_ngsi(e, at, system) for e in batch.values()],
+        corehttp.broker_upsert([to_ngsi(e, at, system) for e in batch.values()],
                               provenance={"source": system, "loader": "load-sources", "time": loaded_at})
 
     for system, n in sorted(per_system.items()):

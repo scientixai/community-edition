@@ -1,6 +1,5 @@
 [
   {
-    "@context": "http://web:8080/context/pne-context.jsonld",
     "id": "urn:ngsi-ld:VisitOccurrence:cardio-118-p2201-v2",
     "type": "VisitOccurrence",
     "forParticipant": {
@@ -41,7 +40,6 @@
     }
   },
   {
-    "@context": "http://web:8080/context/pne-context.jsonld",
     "id": "urn:ngsi-ld:ClinicalObservation:cardio-118-p2201-v2-sysbp",
     "type": "ClinicalObservation",
     "observationForSubject": {
@@ -71,7 +69,6 @@
     }
   },
   {
-    "@context": "http://web:8080/context/pne-context.jsonld",
     "id": "urn:ngsi-ld:ClinicalObservation:cardio-118-p2201-v2-diabp",
     "type": "ClinicalObservation",
     "observationForSubject": {
@@ -101,7 +98,6 @@
     }
   },
   {
-    "@context": "http://web:8080/context/pne-context.jsonld",
     "id": "urn:ngsi-ld:ClinicalObservation:cardio-118-p2201-v2-hr",
     "type": "ClinicalObservation",
     "observationForSubject": {
@@ -131,7 +127,6 @@
     }
   },
   {
-    "@context": "http://web:8080/context/pne-context.jsonld",
     "id": "urn:ngsi-ld:VisitOccurrence:cardio-118-p2202-v2",
     "type": "VisitOccurrence",
     "forParticipant": {
@@ -172,7 +167,6 @@
     }
   },
   {
-    "@context": "http://web:8080/context/pne-context.jsonld",
     "id": "urn:ngsi-ld:ClinicalObservation:cardio-118-p2202-v2-sysbp",
     "type": "ClinicalObservation",
     "observationForSubject": {
@@ -202,7 +196,6 @@
     }
   },
   {
-    "@context": "http://web:8080/context/pne-context.jsonld",
     "id": "urn:ngsi-ld:ClinicalObservation:cardio-118-p2202-v2-diabp",
     "type": "ClinicalObservation",
     "observationForSubject": {
@@ -232,7 +225,6 @@
     }
   },
   {
-    "@context": "http://web:8080/context/pne-context.jsonld",
     "id": "urn:ngsi-ld:ClinicalObservation:cardio-118-p2202-v2-hr",
     "type": "ClinicalObservation",
     "observationForSubject": {
